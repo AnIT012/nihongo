@@ -13,10 +13,10 @@ class NumericChecks(unittest.TestCase):
     def test_unknown_units_keep_all_digits(self):
         for value in ("20", "25", "5", "0.5", "20.5", "1,024"):
             with self.subTest(value=value):
-                self.assertEqual(NUM.findall(value + "MiB"), [value])
+                self.assertEqual(NUM.findall(value + "widgets"), [value])
 
     def test_supported_units_remain_part_of_value(self):
-        for value in ("20kg", "20g", "1.5ms", "30分", "3時間", "20MB"):
+        for value in ("20kg", "20g", "1.5ms", "30分", "3時間", "20MB", "20MiB", "20GiB"):
             with self.subTest(value=value):
                 self.assertEqual(NUM.findall(value), [value])
 
@@ -31,8 +31,9 @@ class NumericChecks(unittest.TestCase):
                 self.assertTrue(check(f"容量は{before}MiBです。", f"容量は{after}MiBです。"))
 
     def test_normalization_and_unchanged_values(self):
-        self.assertEqual(NUM.findall(norm("２０MiB")), ["20"])
+        self.assertEqual(NUM.findall(norm("２０MiB")), ["20MiB"])
         self.assertEqual(check("容量は20MiBです。", "容量は20MiBです。"), [])
+        self.assertEqual(check("容量は20 MiBです。", "容量は20MiBです。"), [])
 
 
 class NoCandidateChecks(unittest.TestCase):
