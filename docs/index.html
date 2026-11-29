@@ -337,6 +337,8 @@ a { color: inherit; text-decoration: none; }
 .dl-modal {
   position: relative;
   width: min(520px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
   background: #FFFFFF;
   border: 1px solid #E5E5E2;
   border-radius: 20px;
@@ -403,6 +405,12 @@ a { color: inherit; text-decoration: none; }
   cursor: pointer;
 }
 .dl-modal-recopy.show { display: inline-flex; align-items: center; gap: 6px; }
+.manual-copy {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  font: inherit;
+}
 .dl-modal-recopy:hover { border-color: var(--ink); background: #FFFFFF; }
 .dl-modal-sep {
   margin: 18px 0 20px;
@@ -1574,7 +1582,7 @@ footer code b { color: var(--ink); }
         <button type="button" class="hero-dl" id="btn-hero-dl"><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>今すぐダウンロード</span></button>
         <button type="button" class="hero-jump" id="btn-hero-custom">カスタマイズしてダウンロード</button>
       </div>
-      <p class="inapp-hint" id="hero-inapp-hint">※Xなどのアプリ内ブラウザでは、ボタンを押すとそのままAIチャットに貼れる全文が自動コピーされます（ファイル保存はSafari / Chromeで開いてください）。</p>
+      <p class="inapp-hint" id="hero-inapp-hint">※Xなどのアプリ内ブラウザでは、ボタンからAIチャット用の全文をコピーできます（ファイル保存はSafari / Chromeで開いてください）。</p>
       <div class="hero-status" id="hero-status" role="status" aria-live="polite"></div>
       <div class="hero-meta">
         <span>v3.1.1</span>
@@ -2084,7 +2092,7 @@ footer code b { color: var(--ink); }
     <button type="button" class="dl-modal-close" id="dl-modal-close" aria-label="閉じる">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
-    <div class="dl-modal-file" id="dl-modal-file">nihongo-setup.md を保存しました</div>
+    <div class="dl-modal-file" id="dl-modal-file" role="status">nihongo-setup.md を保存しました</div>
     <p class="dl-modal-step" id="dl-modal-step">そのまま ChatGPT・Claude・Cursor などのチャット欄に添付して送るだけで使えます。</p>
     <button type="button" class="dl-modal-recopy" id="dl-modal-recopy">チャット用ルールをもう一度コピー</button>
     <hr class="dl-modal-sep">
@@ -2301,8 +2309,8 @@ async function copyRawText(text) {
       return true;
     }
   } catch (_) {}
+  const ta = document.createElement('textarea');
   try {
-    const ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
@@ -2310,17 +2318,33 @@ async function copyRawText(text) {
     document.body.appendChild(ta);
     ta.select();
     ta.setSelectionRange(0, text.length);
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return !!ok;
+    return !!document.execCommand('copy');
   } catch (_) {
     return false;
+  } finally {
+    ta.remove();
   }
 }
 
+function offerManualCopy(container, text) {
+  const field = document.createElement('textarea');
+  field.className = 'manual-copy';
+  field.readOnly = true;
+  field.rows = 3;
+  field.setAttribute('aria-label', '手動コピー用のテキスト');
+  field.value = text;
+  container.appendChild(field);
+  field.focus();
+  field.select();
+}
+
 async function copyText(text, successMsg) {
-  await copyRawText(text);
-  showStatus(successMsg, false);
+  if (await copyRawText(text)) {
+    showStatus(successMsg, false);
+  } else {
+    showStatus('コピーできませんでした。下のテキストを手動でコピーしてください。', true);
+    offerManualCopy(document.getElementById('status-bar'), text);
+  }
 }
 
 function renderChips() {
@@ -2354,52 +2378,41 @@ const dlModalRecopy = document.getElementById('dl-modal-recopy');
 const dlModalCloseBtn = document.getElementById('dl-modal-close');
 const dlModalDismissBtn = document.getElementById('dl-modal-dismiss');
 let lastFocusedBeforeModal = null;
-let lastModalRuleText = '';
-
-function openDownloadModal(isCustom, inAppMode = false) {
+function openDownloadModal() {
   lastFocusedBeforeModal = document.activeElement;
-  if (inAppMode) {
-    lastModalRuleText = buildSetupMarkdown(isCustom);
-    dlModalFile.textContent = isCustom
-      ? '設定入り nihongo ルール全文をコピーしました'
-      : 'nihongo ルール全文をコピーしました';
-    dlModalStep.textContent = 'Xなどのアプリ内ブラウザではファイル保存ができないため、そのまま貼れる全文をコピーしました。ChatGPTやClaudeのチャット欄に貼り付けて送るだけで使えます（ファイル保存したい場合はSafari / Chromeで開いてください）。';
-    dlModalRecopy.textContent = '全文をもう一度コピーする';
-    dlModalRecopy.classList.add('show');
-  } else {
-    dlModalFile.textContent = isCustom
-      ? '設定入り nihongo-setup.md を保存しました'
-      : 'nihongo-setup.md を保存しました';
-    dlModalStep.textContent = isCustom
-      ? '普段の AI チャットへ添付して送ると、選んだNG表現や同期設定が確認カード付きで反映されます。'
-      : 'ChatGPT・Claude・Cursor など、普段の入力欄にファイルを添付して送ってください。';
-    dlModalRecopy.classList.remove('show');
-  }
   dlModalBackdrop.classList.add('open');
   dlModalBackdrop.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
   dlModalCloseBtn.focus();
 }
 
-dlModalRecopy.addEventListener('click', async () => {
-  if (!lastModalRuleText) return;
-  await copyRawText(lastModalRuleText);
-  dlModalRecopy.textContent = '✓ コピーしました！そのままチャットへ貼れます';
-});
+function openRuleCopyModal(text, isCustom) {
+  async function copyRule() {
+    dlModalRecopy.disabled = true;
+    dlModalFile.textContent = 'ルール全文をコピーしています…';
+    dlModalStep.textContent = '';
+    const copied = await copyRawText(text);
+    if (dlModalRecopy.onclick !== copyRule) return; // 待機中に閉じたモーダルには結果を表示しない
+    dlModalRecopy.disabled = false;
+    if (copied) {
+      dlModalFile.textContent = (isCustom ? '設定入り ' : '') + 'nihongo ルール全文をコピーしました';
+      dlModalStep.textContent = 'ChatGPTやClaudeのチャット欄に貼り付けて送ってください。';
+    } else {
+      dlModalFile.textContent = 'ルール全文をコピーできませんでした。';
+      dlModalStep.textContent = '下の全文を手動でコピーするか、もう一度コピーをお試しください。';
+      offerManualCopy(dlModalStep, text);
+    }
+  }
+  dlModalRecopy.textContent = '全文をもう一度コピーする';
+  dlModalRecopy.classList.add('show');
+  dlModalRecopy.onclick = copyRule;
+  openDownloadModal();
+  copyRule();
+}
 
 function triggerDownloadOrInAppCopy(isCustom, onHero) {
   if (isInAppBrowser()) {
-    const fullText = buildSetupMarkdown(isCustom);
-    copyRawText(fullText);
-    const msg = 'アプリ内ブラウザのため、そのままチャットに貼れる nihongo 全文をコピーしました。ChatGPTやClaudeに貼り付けて使えます（ファイル保存はSafari / Chromeで開いてください）。';
-    if (onHero) {
-      const hs = document.getElementById('hero-status');
-      hs.textContent = msg;
-      hs.classList.add('show');
-    } else {
-      showStatus(msg, false);
-    }
-    openDownloadModal(isCustom, true);
+    openRuleCopyModal(buildSetupMarkdown(isCustom), isCustom);
     return;
   }
   downloadMarkdown('nihongo-setup.md', buildSetupMarkdown(isCustom));
@@ -2412,7 +2425,14 @@ function triggerDownloadOrInAppCopy(isCustom, onHero) {
       ? '設定入りの nihongo-setup.md をダウンロードしました。AIチャットに添付すると確認カード付きで反映されます。'
       : 'nihongo-setup.md をダウンロードしました。そのまま ChatGPT / Claude / Cursor などのチャット欄に添付して送ってください。', false);
   }
-  openDownloadModal(isCustom, false);
+  dlModalFile.textContent = isCustom
+    ? '設定入り nihongo-setup.md を保存しました'
+    : 'nihongo-setup.md を保存しました';
+  dlModalStep.textContent = isCustom
+    ? '普段の AI チャットへ添付して送ると、選んだNG表現や同期設定が確認カード付きで反映されます。'
+    : 'ChatGPT・Claude・Cursor など、普段の入力欄にファイルを添付して送ってください。';
+  dlModalRecopy.classList.remove('show');
+  openDownloadModal();
 }
 
 if (isInAppBrowser()) {
@@ -2422,6 +2442,7 @@ if (isInAppBrowser()) {
 
 function closeDownloadModal() {
   if (!dlModalBackdrop.classList.contains('open')) return;
+  dlModalRecopy.onclick = null;
   dlModalBackdrop.classList.remove('open');
   dlModalBackdrop.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
