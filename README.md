@@ -3,7 +3,7 @@
 # nihongo
 
 [![公式サイト](https://img.shields.io/badge/site-anit012.github.io-111111?style=flat-square)](https://anit012.github.io/nihongo/)
-[![v3.1.1](https://img.shields.io/badge/-v3.1.1-D7261E?style=flat-square)](CHANGELOG.md)
+[![v3.1.2](https://img.shields.io/badge/-v3.1.2-D7261E?style=flat-square)](CHANGELOG.md)
 [![stars](https://img.shields.io/github/stars/AnIT012/nihongo?style=flat-square&labelColor=111111&color=D7261E)](https://github.com/AnIT012/nihongo/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-D7261E?style=flat-square&labelColor=111111&color=D7261E)](LICENSE)
 [![works with](https://img.shields.io/badge/works_with-Claude_%7C_Antigravity_%7C_Codex_%7C_Cursor_%7C_ChatGPT_%7C_Muse_%7C_Hermes-D7261E?style=flat-square&labelColor=111111&color=D7261E)](#インストール)
