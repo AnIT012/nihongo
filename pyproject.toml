@@ -32,3 +32,6 @@ nihongo-mcp = "nihongo_check.mcp_server:main"
 [tool.setuptools]
 packages = ["nihongo_check"]
 package-dir = { "nihongo_check" = "nihongo/scripts" }
+
+[tool.setuptools.package-data]
+nihongo_check = ["*.json"]
