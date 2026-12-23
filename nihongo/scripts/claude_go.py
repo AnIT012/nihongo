@@ -108,7 +108,8 @@ def find(text: str, rules: list[dict] | None = None) -> list[dict]:
                         opened = sentence.rfind("「", 0, m.start() + 1)
                         closed = sentence.find("」", m.end())
                         named = (opened >= 0 and closed >= 0 and closed - opened <= 10 and "」" not in sentence[opened:m.start()]) \
-                            or bool(re.match(r"[ぁ-ん]{0,3}」?\s*(?:→|->|⇒)", sentence[m.end():m.end() + 8]))
+                            or bool(re.match(r"[ぁ-ん]{0,3}」?\s*(?:→|->|⇒)", sentence[m.end():m.end() + 8])) \
+                            or bool(re.search(r"[×✕✗→⇒]\s*「?$|(?:×|✕)[^。（）()]{0,12}[、・]$", sentence[max(0, m.start() - 16):m.start()]))
                         rest = sentence[:m.start()] + " " + sentence[m.end():]
                         if named or (rule.get("near") and not (_NEAR_RE.search(rest) or _NEAR_RE.search(around))):
                             level = "look"
