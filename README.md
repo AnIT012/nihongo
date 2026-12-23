@@ -2,7 +2,7 @@
 
 # nihongo
 
-[![v3.1.1](https://img.shields.io/badge/-v3.1.1-D7261E?style=flat-square)](CHANGELOG.md)
+[![v3.2.0](https://img.shields.io/badge/-v3.2.0-D7261E?style=flat-square)](CHANGELOG.md)
 [![stars](https://img.shields.io/github/stars/AnIT012/nihongo?style=flat-square&labelColor=111111&color=D7261E)](https://github.com/AnIT012/nihongo/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-D7261E?style=flat-square&labelColor=111111&color=D7261E)](LICENSE)
 [![works with](https://img.shields.io/badge/works_with-Claude_%7C_Antigravity_%7C_Codex_%7C_Cursor_%7C_ChatGPT_%7C_Muse-D7261E?style=flat-square&labelColor=111111&color=D7261E)](#インストール)
@@ -170,10 +170,10 @@ echo '@~/.claude/skills/nihongo/ALWAYS.md' >> ~/.claude/CLAUDE.md
 <details>
 <summary><b>Antigravity</b></summary>
 
-[最新のリリース](https://github.com/AnIT012/nihongo/releases/latest)から `nihongo-v3.1.1.zip` を落として展開するか、このリポジトリの `nihongo/` フォルダを `~/.gemini/config/skills/nihongo/` に配置します。
+[最新のリリース](https://github.com/AnIT012/nihongo/releases/latest)から `nihongo-v3.2.0.zip` を落として展開するか、このリポジトリの `nihongo/` フォルダを `~/.gemini/config/skills/nihongo/` に配置します。
 
 ```bash
-git clone --depth 1 --branch v3.1.1 https://github.com/AnIT012/nihongo.git /tmp/nihongo-src
+git clone --depth 1 --branch v3.2.0 https://github.com/AnIT012/nihongo.git /tmp/nihongo-src
 mkdir -p ~/.gemini/config/skills
 cp -r /tmp/nihongo-src/nihongo ~/.gemini/config/skills/nihongo
 ```
@@ -215,10 +215,10 @@ npx skills add AnIT012/nihongo -g
 <summary><b>Claude / ChatGPT アプリ（コマンド不要）</b></summary>
 
 - **いちばん簡単（Web版）**：[nihongo/WEB.md](nihongo/WEB.md) を開いて右上のコピーボタンを押し、ChatGPT の「設定 → パーソナライズ → カスタム指示」または Claude の「設定 → プロフィール → 応答の好み」に貼って保存します（無料プランでも使えます）。
-- **メール・資料・ES まで本格的に使う（Full）**：[最新のリリース](https://github.com/AnIT012/nihongo/releases/latest)から `nihongo-v3.1.1.zip` をダウンロードします。
-  - **Claude（Web / デスクトップアプリ）**：設定のスキル画面から `nihongo-v3.1.1.zip` をそのままアップロード（または解凍してプロジェクトのナレッジに追加）します。
-  - **ChatGPT**：My GPTs のナレッジに解凍したファイルを追加します（Skills 画面が使える環境では `nihongo-v3.1.1.zip` をそのままアップロードできます）。
-- ※GitHub トップの緑色の「Code → Download ZIP」はフォルダ構造が1段深いため、そのままではアップロードできません。必ず上の最新リリースページにある `nihongo-v3.1.1.zip` を使ってください。
+- **メール・資料・ES まで本格的に使う（Full）**：[最新のリリース](https://github.com/AnIT012/nihongo/releases/latest)から `nihongo-v3.2.0.zip` をダウンロードします。
+  - **Claude（Web / デスクトップアプリ）**：設定のスキル画面から `nihongo-v3.2.0.zip` をそのままアップロード（または解凍してプロジェクトのナレッジに追加）します。
+  - **ChatGPT**：My GPTs のナレッジに解凍したファイルを追加します（Skills 画面が使える環境では `nihongo-v3.2.0.zip` をそのままアップロードできます）。
+- ※GitHub トップの緑色の「Code → Download ZIP」はフォルダ構造が1段深いため、そのままではアップロードできません。必ず上の最新リリースページにある `nihongo-v3.2.0.zip` を使ってください。
 - Web / スマホ版で自分の書き方を1行ずつ育てたい時は、言い回しを直したあとに「設定欄にそのまま足せる1行を作って」と頼めば、ファイル保存や MCP なしでもカスタム指示に1行足すだけで育てられます。
 
 </details>
@@ -237,7 +237,7 @@ npx skills add AnIT012/nihongo -g
 Python 3.10+ の標準ライブラリだけで動き、追加の依存パッケージは要りません。
 
 ```bash
-pip install "git+https://github.com/AnIT012/nihongo.git@v3.1.1"
+pip install "git+https://github.com/AnIT012/nihongo.git@v3.2.0"
 ```
 
 pip で入れると `nihongo-check` コマンド（`nihongo_check` 名前空間）が使えるようになります。インストールせずに、スキル内の `python3 nihongo/scripts/cli.py` をそのまま実行することもできます。

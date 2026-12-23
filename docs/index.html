@@ -1323,7 +1323,7 @@ footer code b { color: var(--ink); }
       </div>
       <div class="hero-status" id="hero-status" role="status" aria-live="polite"></div>
       <div class="hero-meta">
-        <span>v3.1.1</span>
+        <span>v3.2.0</span>
         <span>無料・登録不要</span>
         <span>運営サーバー保存なし</span>
       </div>
@@ -1670,7 +1670,7 @@ footer code b { color: var(--ink); }
         </div>
         <div class="how-item">
           <b>スマホ・Webで毎回効かせたい方</b>
-          <p>Claudeは<a href="https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip">スキル用ZIP（v3.1.1）</a>を「設定 → 機能 → スキル」に1回入れるとスマホにも同期されます。ChatGPTはコピー文をカスタム指示へ貼ります。</p>
+          <p>Claudeは<a href="https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip">スキル用ZIP（v3.2.0）</a>を「設定 → 機能 → スキル」に1回入れるとスマホにも同期されます。ChatGPTはコピー文をカスタム指示へ貼ります。</p>
         </div>
         <div class="how-item">
           <b>PC開発ツールで全部入れたい方</b>
@@ -1903,7 +1903,7 @@ function buildSetupMarkdown(useCustom) {
     '',
     '### 2. 確認カード 1（導入・更新の承認・必須）',
     '正本リポジトリの安全性を確認したうえで、既存の `nihongo-check` や `profile.md` の有無を調べ、ユーザーに以下を提示して OK を待つ:',
-    '- `https://github.com/AnIT012/nihongo` から v3.1.1（または最新のリリース版）を取得（未導入なら新規導入、導入済みなら既存設定を保ったまま更新）',
+    '- `https://github.com/AnIT012/nihongo` から v3.2.0（または最新のリリース版）を取得（未導入なら新規導入、導入済みなら既存設定を保ったまま更新）',
     '- 下の初期ルールを `profile.md` に反映（**既存の `profile.md` がある場合は絶対に上書きせず、未登録の項目だけ追記マージ**）',
     '- この PC に導入済みの AI アプリ（Claude Desktop / Claude Code / Cursor / Antigravity）へ `nihongo-mcp init` で自動登録（既存設定は `.bak` に退避してから追記、未導入アプリはスキップ。より厳格な CLI 限定承認にしたい場合は `--strict-hitl` を選択可）',
     '',
@@ -1914,7 +1914,7 @@ function buildSetupMarkdown(useCustom) {
     '- C: 今開いている作業フォルダ専用にする（`nihongo-check profile init --project` で `./.nihongo/profile.md` を作成）',
     '',
     '### 4. 承認後の実行コマンド（AI が代行）',
-    '- CLI・MCP 導入: `pip install "git+https://github.com/AnIT012/nihongo.git@v3.1.1"`',
+    '- CLI・MCP 導入: `pip install "git+https://github.com/AnIT012/nihongo.git@v3.2.0"`',
     '- スキル導入（対応環境）: `npx skills add AnIT012/nihongo -g`（またはリポジトリの `nihongo/` フォルダをスキル配置先へコピー）',
     '- AI アプリ自動登録: `nihongo-mcp init --target all`（' + homeExample + '。解除したい時は `nihongo-mcp init --target all --remove`）',
     '- 初期ルール反映: 新規は `nihongo-check profile init`、未登録の表現は `nihongo-check inbox propose --scene ' + sceneKey + ' --kind forbidden --value "<表現>" --json` で返った **その ID だけ** を `nihongo-check inbox approve <ID>` で反映（前から溜まっていた未確認候補を巻き込む `--all` は使わない）',
