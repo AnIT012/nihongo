@@ -203,3 +203,18 @@ class DocumentWordsTest(unittest.TestCase):
             out = lint.run_hook(raw)
             self.assertEqual("deny", out["hookSpecificOutput"]["permissionDecision"])
             self.assertIn("バージョン", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+
+class LabelTest(unittest.TestCase):
+    """作業中に付けた呼び名は、説明が無い時だけ候補にする。"""
+
+    def test_unexplained_labels_are_reported(self):
+        for bad, label in (("結果は次のとおりです。B案は足し算のA案より良い結果でした。", "B案"), ("W3では差が出ませんでした。", "W3"), ("案2に進みます。", "案2")):
+            with self.subTest(bad=bad):
+                self.assertIn(label, [h["text"] for h in lint.label_hits(bad)])
+
+    def test_explained_labels_and_normal_codes_pass(self):
+        for ok in ("A案（指示だけを直す形）とB案（検査を足す形）を比べました。A案は差が出ませんでした。", "- 案1：指示を直す\n- 案2：検査を足す\n\n案2に進みます。",
+                   "用紙はA4で、見出しはH2にします。", "PR #615 と `W3` の設定を確認しました。", "| H6 | 報告の指示を直した形 |\n\nH6は31%でした。"):
+            with self.subTest(ok=ok):
+                self.assertEqual([], lint.label_hits(ok))

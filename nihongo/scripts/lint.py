@@ -227,6 +227,30 @@ def readability_hits(text: str) -> list[dict]:
     return hits
 
 
+_LABEL_RE = re.compile(r"[A-ZＡ-Ｚ]案|案[0-9０-９A-ZＡ-Ｚ]|(?<![A-Za-z0-9#/._$-])(?!A[3-5]|B[45]|M[1-4]|H[1-6]|P[0-9]|Q[1-4]|V[0-9])[A-Z][0-9]{1,2}(?![A-Za-z0-9.%:/-])")
+
+
+def label_hits(text: str) -> list[dict]:
+    """作業中に付けた呼び名（A案、W3 など）が、説明の無いまま出てくる所。説明が1回でもあれば止めない。"""
+    hits: list[dict] = []
+    first: dict[str, int] = {}
+    known: set[str] = set()
+    for number, line in _prose_lines(text):
+        plain = re.sub(r"`[^`\n]*`", " ", line)
+        for m in _LABEL_RE.finditer(plain):
+            label = m.group(0)
+            before, after = plain[max(0, m.start() - 2):m.start()], plain[m.end():m.end() + 3]
+            head = not plain[:m.start()].strip(" 　-*・|#0123456789.）)")
+            if (re.match(r"\**\s*(?:[（(＝=：:|｜]|は「|とは|は、?[^。]{2,}(?:案|形|物|方法|条件)です)", after) or re.search(r"[（(＝=「]\**$", before)
+                    or (head and re.match(r"\**\s*[：:　 |]", after))):
+                known.add(label)
+            first.setdefault(label, number)
+    for label, number in first.items():
+        if label not in known:
+            hits.append({"line": number, "text": label, "say": "何の事かを書く（作業中に付けた呼び名は、読む人には通じない）", "level": "look"})
+    return hits
+
+
 def lost_facts(orig: str, draft: str, ignore: tuple[str, ...] = ()) -> list[str]:
     """元の文にあり、書き直した文に無い数字・曜日・URL・コード・未確認の断り。同じ数字は1つ残っていればよい。"""
     a, b = check_meaning.norm(orig), check_meaning.norm(draft)
@@ -250,6 +274,7 @@ def check(text: str, scene: str | None = None, orig: str | None = None, doc: boo
     out = [{**h, "kind": "言葉"} for h in word_hits(text, doc)]
     out += [{**h, "kind": "距離感"} for h in (distance_hits(text, scene) if scene else _shop_hits(text))]
     out += [{**h, "kind": "読みやすさ"} for h in readability_hits(text)]
+    out += [{**h, "kind": "呼び名"} for h in label_hits(text)]
     if orig is not None:
         out += [{"line": 0, "text": x, "say": "元の文にある。残すか、消してよいかを確認する", "level": "fix", "kind": "事実"} for x in lost_facts(orig, text)]
     return sorted(out, key=lambda h: h["line"])
