@@ -2,6 +2,8 @@
 
 コードブロック、インラインコード、URL、引用行は見ない。
 level が fix の物は開発の話だと前後から分かる言い方、look の物は読んで決める言い方。
+near が true の規則は、本物の物も指す言葉（棚、枝、控えなど）に使う。同じ文にデータや開発の言葉が無い時と、
+「」の中がその言葉だけの時は、level を look に下げる。
 dev が true の規則は、文書に開発の言葉（ブランチ、API、デプロイなど）が2種類以上ある時だけ使う。
 """
 from __future__ import annotations
@@ -25,6 +27,11 @@ _SKIP_RE = re.compile(
 _DEV_RE = re.compile(
     r"push|プッシュ|コミット|commit|ブランチ|マージ|リポジトリ|\bPR\b|プルリク|デプロイ|\bAPI|\bCI\b|サーバー|環境変数"
     r"|ビルド|main|rebase|検証環境|本番環境|クエリ|マイグレーション|データベース|ステージング|テストコード|関数|ライブラリ|Docker|npm|pip|Python|Node|git|エンドポイント|コンポーネント",
+    re.ASCII | re.IGNORECASE,
+)
+_NEAR_RE = re.compile(
+    r"フォルダ|ファイル|データ|コード|ブランチ|マージ|サーバー|設定|スクリプト|本番|環境|テーブル|アプリ|システム|ログ|ツール|バックアップ|プログラム"
+    r"|リポジトリ|機能|画面|実装|不具合|更新|リリース|テスト|自動|検査|メモリ|一覧|手順|作業|main|push|commit|API|PR|CI|DB|\.[a-z]{2,4}\b",
     re.ASCII | re.IGNORECASE,
 )
 _CHUNK = 2000  # 改行の無い長い行は、この長さごとに分けて探す
@@ -91,5 +98,11 @@ def find(text: str, rules: list[dict] | None = None) -> list[dict]:
                         if any(taken[m.start():m.end()]):
                             continue
                         taken[m.start():m.end()] = b"\x01" * (m.end() - m.start())
-                        hits.append({"line": number, "text": m.group(0), "say": rule["say"], "level": rule["level"]})
+                        level = rule["level"]
+                        if rule.get("near"):
+                            named = sentence[max(0, m.start() - 1):m.start()] == "「" and sentence[m.end():m.end() + 1] == "」"
+                            rest = sentence[:m.start()] + " " + sentence[m.end():]
+                            if named or not _NEAR_RE.search(rest):
+                                level = "look"
+                        hits.append({"line": number, "text": m.group(0), "say": rule["say"], "level": level})
     return hits

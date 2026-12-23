@@ -1,9 +1,13 @@
-"""書いた文を1つだけ読み、直訳っぽい和語と、相手に合わない敬語・崩しを探す（AIは呼ばない）。
+"""書いた文を1つだけ読み、直訳の言葉・相手に合わない敬語・読みにくい文・抜けた事実を探す（AIは呼ばない）。
 
-言葉：開発の話の「枝」、仕事の報告の「正本」など、前後の文から用語だと分かる物だけを挙げる。
-距離感：--scene で相手を指定した時だけ、丁寧すぎる言葉と、くだけすぎた言葉を候補に出す。
-      正しい使い方もあるので、書き換えはしない。
-フック：保存・投稿の前（PreToolUse）と返事の終わり（Stop）に、言葉だけを1回調べる。
+調べる物は4種類。
+言葉：開発の話の「枝」、仕事の報告の「正本」など、前後の文から用語だと分かる物。規則は lint_rules.json と claude_go.json。
+距離感：scene で相手を指定した時に、丁寧すぎる言葉とくだけすぎた言葉。
+読みやすさ：読点の多さ、文の長さ、同じ文末の連続、箇条書きの形のずれ。
+事実：元の文（orig）を渡した時に、消えた数字・曜日・URL・コード・未確認の断り。
+
+結果は「止める物」（level が fix）と「候補」（look）に分ける。フックが止めるのは fix だけ。書き換えはしない。
+フック：保存・投稿の前（PreToolUse）と返事の終わり（Stop）で、同じ文を止めるのは最大2回。2回目は事実が消えた時だけ。
 """
 from __future__ import annotations
 
@@ -11,43 +15,79 @@ import hashlib
 import json
 import os
 import re
+import stat
 import tempfile
+import time
+from collections import Counter
 
 try:
-    from . import claude_go
+    from . import check_meaning, claude_go, trim_commas
 except ImportError:
+    import check_meaning
     import claude_go
+    import trim_commas
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _WORK_RE = re.compile(
     r"ファイル|フォルダ|テスト|試験|設定|不具合|エラー|バグ|アプリ|プログラム|コード|データ|資料|文書|スライド|スキル|ルール|トークン"
-    r"|バックアップ|集計|原稿|画面|ページ|リンク|更新|保存|実行|検証|未確認|対応|承認|締切|メモリ|ログ|フック|[A-Za-z0-9_-]+\.(?:md|json|py|js|ts|csv|pdf|xlsx)")
+    r"|バックアップ|集計|原稿|画面|ページ|リンク|更新|保存|実行|検証|未確認|対応|承認|締切|メモリ|ログ|フック|システム|サイト|シート"
+    r"|公開|移行|項目|件数|分類|自動|修正|調査|会議|議題|アンケート|フォーム|通知|アドレス|経費|明細|領収書|勉強会|案内文|進行表|申し込み|規約|広告|予算|売上|計画|契約|予約|録音|台本|担当者|管理者|メール|[A-Za-z0-9_-]+\.(?:md|json|py|js|ts|csv|pdf|xlsx)")
+_TALK_RE = re.compile(r"(?:よ|ね|よね|かな|けど)[。！!？?]*(?=\n|$)", re.M)
 _REPORT_RE = re.compile(r"ました|ません|ています|済みです|未確認です|見込みです|予定です")
 
-_LOW = (("(?<=[ぁ-んァ-ヶ一-龠])っす(?=[。！!？?、\\s]|$)", "くだけた語尾"), ("(?<=[ぁ-んァ-ヶ一-龠。！!？?])[wｗ]+(?=[。、\\s]|$)", "「w」"),
-        ("[\U0001F300-\U0001FAFF]", "絵文字"))
-_ORG = (("御中", "普段の連絡なら「〇〇様」か宛名なし。事務の窓口への改まった依頼なら可"), ("平素(?:は|より)", "取引先向けの挨拶"),
-        ("ご査収", "取引先向けの言葉"), ("貴社|貴院|貴店", "普段の連絡なら「そちら」か名前"))
+# ---- 距離感 ----
+_LAUGH = (("(?<=[ぁ-んァ-ヶ一-龠])っす(?=[。！!？?、\\s]|$)", "です・ます", "fix"), ("(?<=[ぁ-んァ-ヶ一-龠。！!？?])[wｗ]+(?=[。、\\s]|$)", "削除", "fix"),
+          ("[\U0001F300-\U0001FAFF]", "相手が使っていなければ削除", "look"))
+_CASUAL = _LAUGH + (
+    (r"(?:なん|ん)だけど|(?:なん|ん|た|る|い)だよ(?:ね)?(?=[、\s]|$)|[たるい]よ(?:ね)?(?=[。！!？?\s]|$)|じゃん", "です・ます", "fix"),
+    (r"(?:て|で)(?:くれる|もらえる|くれない|もらえない)$", "「〜していただけますか」", "fix"),
+    (r"(?:て|で)もらえると(?:助か|うれし|嬉し)", "「〜していただけると助かります」", "fix"),
+    (r"さくっと|ざっくり|サクッと|ちゃちゃっと|めっちゃ|めちゃ(?=[ぁ-んァ-ヶ一-龠])|やばい|ヤバい|無理ゲー|ぶっちゃけ|(?<!はん)ガチ(?=[でな])|マジ(?=[でな])", "普段の丁寧な言葉", "fix"),
+    (r"オッケー|(?:て|で)?おきますね?っ|送っときます|(?:し|っ|い|き)ちゃい(?:ます|まし)|ちょうだい|いけますか|よろしくです", "普段の丁寧な言葉", "fix"),
+    (r"全然(?:いい|大丈夫|OK|相談|あり)|きつかったら|相談(?:に)?乗ります", "「ご相談ください」など", "look"))
+_ORG = (("御中", "「〇〇様」か宛名なし", "fix"), ("平素(?:は|より)", "名乗りと用件から始める", "fix"), ("ご査収", "「ご確認ください」", "fix"),
+        ("貴社|貴院|貴店", "「そちら」か名前", "look"))
+_STIFF = ((r"謹んで|幸甚|ご高覧|ご高配|弊方|時下|ご清[栄祥]|賜(?:り|る|れ|っ|わ)|拝啓|敬具|の儀(?:につき|は)|当該|企図|脱落|新規導入", "です・ますの普段の言葉", "fix"),
+          (r"(?:の|水漏れ|不具合|異音)事象(?:が|は|を)", "起きている事をそのまま書く", "fix"), (r"において[^。]{0,15}(?:発生|実施)", "「〜で〜しています」", "look"),
+          (r"を?実施いたし(?:まし|ます)", "「〜しました」", "look"), (r"次第でござい?ます|申し上げておる", "「〜です」「〜しています」", "fix"))
+_STORE = (("お世話になって(?:おり|い)ます", "名乗りと予約の情報から始める", "fix"), ("何卒", "「よろしくお願いします」。お詫びや交渉なら可", "look"),
+          ("存じます", "「思います」か削除", "look"), ("させていただきたく", "「〜したいです」「〜をお願いします」", "look"))
+_FRIEND = tuple((p, "友達や家族への普段の言い方", "fix") for p in (
+    "お世話になって(?:おり|い)ます", "恐れ入りますが", "何卒", "幸いです", "存じます", "承知(?:いた)?しました", "つきましては", "ご検討", "ご希望", "申し上げ",
+    "見込んでおります", "ご共有", "精査", "差し上げ", "ご足労", "(?<!ありがとう)(?<!おめでとう)ございます|いたします"))
 SCENES = {
-    "b2b": _LOW, "formal": _LOW, "public": _LOW,
-    "customer": _ORG + (("お世話になって(?:おり|い)ます", "名乗りと予約の情報から始める"), ("何卒", "普段の連絡なら「よろしくお願いします」。お詫びや交渉なら可"),
-                        ("存じます", "です・ますで足りる"), ("させていただきたく", "「〜したいです」「〜をお願いします」")) + _LOW,
-    "senior": _ORG + _LOW,
-    "work": _ORG + (("存じます", "社内では「思います」"), ("させていただきたく", "社内では「〜します」「〜したいです」")),
-    "casual": (("お世話になって(?:おり|い)ます", "友達や家族には使わない"), ("恐れ入りますが", "友達や家族には使わない"), ("何卒", "友達や家族には使わない"),
-               ("幸いです", "友達や家族には使わない"), ("存じます", "友達や家族には使わない"),
-               ("(?<!ありがとう)(?<!おめでとう)ございます|いたします", "友達や家族には使わない")),
+    "b2b": _CASUAL + (_STIFF[-1],), "formal": _CASUAL, "public": _LAUGH,
+    "customer": _ORG + _STORE + _STIFF + _CASUAL,
+    "senior": _ORG + _STIFF + _CASUAL,
+    "work": _ORG + _STIFF[:1] + (("存じます", "「思います」", "look"), ("させていただきたく", "「〜します」「〜したいです」", "look")),
+    "casual": _FRIEND + _STIFF[:1],
 }
-_ADVICE = ("一語だけを置き換えず、その文を意味から書き直してください。数字、条件、名前、確認の範囲は変えません。"
-           "引用、固有の名前、物そのものを指す言葉なら、そのままにします。")
+_SHOP_RE = re.compile(r"(?:歯科|医院|クリニック|病院|診療所|整体院|接骨院|美容室|美容院|居酒屋|食堂|レストラン|カフェ|旅館|サロン|鮨|寿司|焼肉)[^\n。]{0,12}?[ 　]*御中")
+_VISIT_RE = re.compile(r"予約|受診|診察|診療|通院|来店|来院|席|名様?で|施術")
+_BUSINESS_RE = re.compile(r"請求|契約|見積|納品|取引|求人|応募|採用|弊社|当社|提案|営業|申請")
+
+# ---- 読みやすさ ----
+_BULLET_RE = re.compile(r"^\s*(?:[-*・●]|[0-9０-９]{1,2}[.．)）])\s*(.+)$")
+_PARTICLE_END_RE = re.compile(r"(?:[はがをにへでとも]|から|まで|より|の|く|て|り|し|ば|ら)$")
+
+_ADVICE = "1語だけを替えず、その文を意味から書き直してください。数字、名前、条件、未確認の範囲は変えません。引用や固有の名前なら、そのままで構いません。"
 _TEXT_KEYS = ("content", "new_string", "text", "body", "message", "markdown")
 _POST_RE = re.compile(r"(?:post|send|reply|create|update|add)\w*(?:message|comment|reply|draft|page|doc)", re.I)
+_UNSURE_RE = re.compile(r"未確認|未検証|(?:確認|検証|テスト)(?:は|が)?(?:でき|し)て(?:い)?(?:ません|ない)|まだ(?:確認|試し|検証)|試して(?:い)?(?:ません|ない)")
+
+_NUMBER_RE = re.compile(r"[0-9]+月[0-9]+日|[0-9]+時[0-9]+分|[0-9]+(?:[.,:/][0-9]+)*(?:か月|時間|日間|週間|[%件時分秒日月年人名円個枚回章字倍円])?")
 
 
 def is_report(text: str) -> bool:
-    """仕事の報告か。仕事の言葉が2種類以上あり（長い文では500字に1つ以上）、結果や状態を述べている。"""
+    """仕事の報告か。仕事の言葉が2種類以上あり（長い文では500字に1つ以上）、結果や状態を述べている。会話の書き起こしは除く。"""
+    if len(_TALK_RE.findall(text)) >= 3:
+        return False
     found = [m.group(0) for m in _WORK_RE.finditer(text)]
     return bool(_REPORT_RE.search(text)) and len(set(found)) >= 2 and len(found) * 500 >= len(text)
+
+
+def _is_work(text: str) -> bool:
+    return len(_TALK_RE.findall(text)) < 3 and bool(_REPORT_RE.search(text) and _WORK_RE.search(text))
 
 
 def _own_words() -> list[dict]:
@@ -61,33 +101,231 @@ def _own_words() -> list[dict]:
 
 def word_hits(text: str) -> list[dict]:
     hits = claude_go.find(text, claude_go.load_rules()) if claude_go.is_dev_text(text) else []
-    if is_report(text):
-        hits += claude_go.find(text, claude_go.load_rules(os.path.join(_HERE, "work_words.json")) + _own_words())
-    hits += claude_go.find(text, claude_go.load_rules(os.path.join(_HERE, "always_words.json")))
+    report = is_report(text)
+    # always はいつでも、work は仕事の話が少しでもあれば、report は仕事の報告だと分かる時だけ使う
+    active = {"always", "work", "report"} if report else {"always", "work"} if _is_work(text) else {"always"}
+    rules = [r for r in claude_go.load_rules(os.path.join(_HERE, "lint_rules.json")) if r["when"] in active]
+    hits += claude_go.find(text, rules + (_own_words() if report else []))
     seen: set[tuple] = set()
     return [h for h in sorted(hits, key=lambda h: h["line"])
             if (h["line"], h["text"]) not in seen and not seen.add((h["line"], h["text"]))]
 
 
 def distance_hits(text: str, scene: str) -> list[dict]:
-    rules = [{"_re": re.compile(p), "_keep": None, "say": say, "level": "look"} for p, say in SCENES[scene]]
-    return claude_go.find(text, rules)
+    """相手に合わない言葉。「」の中は人の言葉の引用なので見ない。"""
+    rules = [{"_re": re.compile(p), "_keep": None, "say": say, "level": level} for p, say, level in SCENES[scene]]
+    return claude_go.find(re.sub(r"「[^「」\n]*」", lambda m: "　" * len(m.group(0)), text), rules)
 
 
-def problems(text: str) -> list[str]:
-    return list(dict.fromkeys(f"「{h['text']}」→「{h['say']}」" for h in word_hits(text) if h["level"] == "fix"))[:12]
+def _shop_hits(text: str) -> list[dict]:
+    """相手の指定が無くても分かる間違い：予約や受診の連絡で、店や病院に「御中」を付けた物。"""
+    m = _SHOP_RE.search(text)
+    if not m or not _VISIT_RE.search(text) or _BUSINESS_RE.search(text):
+        return []
+    return [{"line": text.count("\n", 0, m.start()) + 1, "text": "御中", "say": "「〇〇様」か宛名なし（予約する客からの連絡のため）", "level": "fix"}]
 
 
-def _first_time(*key: str) -> bool:
-    """同じ所で止めるのは1回だけ。記録できない時は止めない。"""
-    name = hashlib.sha256(json.dumps(key).encode()).hexdigest()[:24]
-    folder = os.path.join(tempfile.gettempdir(), "nihongo-lint-" + str(getattr(os, "getuid", lambda: 0)()))
+def _prose_lines(text: str):
+    """コードブロックと引用行を除いた行を (行番号, 行) で返す。"""
+    number = 0
+    for is_code, part in trim_commas.split_fences(text):
+        for line in part.splitlines():
+            number += 1
+            if not is_code and not line.lstrip().startswith((">", "|")):
+                yield number, line
+
+
+def _bullet_shape(body: str) -> str:
+    body = re.sub(r"[*`]", "", body).rstrip("。 　")
+    if re.search(r"[？?]$", body):
+        return "問い"
+    return "文" if re.search(r"(?:です|ます|ません|ました|ください|でした|である|する|した|ない)$", body) else "語"
+
+
+def readability_hits(text: str) -> list[dict]:
+    hits: list[dict] = []
+
+    def add(line: int, quote: str, say: str, level: str = "look") -> None:
+        hits.append({"line": line, "text": quote if len(quote) <= 40 else quote[:38] + "…", "say": say, "level": level})
+
+    endings: list[tuple[int, str, str]] = []
+    bullets: list[tuple[int, str, str]] = []
+    first = True
+
+    def close_bullets() -> None:
+        shapes = Counter(s for _, _, s in bullets)
+        if len(bullets) >= 3 and len(shapes) > 1:
+            main = shapes.most_common(1)[0][0]
+            for n, body, shape in bullets:
+                if shape != main:
+                    add(n, body, f"ほかの行と同じ形にそろえる（多くの行は「{main}」）")
+        bullets.clear()
+
+    for number, line in _prose_lines(text):
+        item = _BULLET_RE.match(line)
+        if item:
+            bullets.append((number, item.group(1), _bullet_shape(item.group(1))))
+            body = item.group(1)
+        else:
+            if line.strip():
+                close_bullets()
+            body = line
+        if line.lstrip().startswith("#"):
+            continue
+        for m in re.finditer(r"[^。！？!?]+[。！？!?]?", re.sub(r"「[^「」\n]*」|`[^`\n]*`", lambda q: "○" * len(q.group(0)), body)):
+            shown = body[m.start():m.end()].strip()
+            sentence = m.group(0).strip()
+            if len(sentence) < 8:
+                continue
+            parts = sentence.rstrip("。！？!?").split("、")
+            loose = sum(bool(_PARTICLE_END_RE.search(p)) for p in parts[:-1])
+            if len(parts) >= 5 and len(sentence) <= 8 * (len(parts) - 1) and loose * 2 >= len(parts) - 1:
+                add(number, shown, "読点が多すぎる。読み違える所だけに残し、2つの文に分ける", "fix")
+            elif len(parts) >= 6 and loose * 2 >= len(parts) - 1:
+                add(number, shown, "読点が多い。文を分けるか、語順を変える")
+            elif re.search(r"を、(?!「)", sentence) and len(sentence) < 40:
+                add(number, shown, "「を」の後の読点は外す")
+            if len(sentence) > 100:
+                add(number, shown, f"1文が{len(sentence)}字。言いたい事ごとに分ける")
+            elif first and len(sentence) > 80:
+                add(number, shown, f"最初の文が{len(sentence)}字。答えか用件だけにする")
+            first = False
+            if not item and sentence.endswith("。"):
+                endings.append((number, shown, re.sub(r".*(?=.{4}。$)", "", sentence)))
+    close_bullets()
+    run = 1
+    for i in range(1, len(endings) + 1):
+        if i < len(endings) and endings[i][2] == endings[i - 1][2]:
+            run += 1
+            continue
+        if run >= 4:
+            add(endings[i - 1][0], endings[i - 1][1], f"「{endings[i - 1][2]}」で終わる文が{run}つ続く。つなげるか、並べ方を変える")
+        run = 1
+    return hits
+
+
+def lost_facts(orig: str, draft: str, ignore: tuple[str, ...] = ()) -> list[str]:
+    """元の文にあり、書き直した文に無い数字・曜日・URL・コード・未確認の断り。同じ数字は1つ残っていればよい。"""
+    a, b = check_meaning.norm(orig), check_meaning.norm(draft)
+    for word in ignore:
+        a = a.replace(check_meaning.norm(word), "　")
+    lost = []
+    for pattern in (check_meaning.URL, check_meaning.CODE):
+        lost += [x for x in dict.fromkeys(pattern.findall(a)) if x not in b]
+        a, b = pattern.sub("　", a), pattern.sub("　", b)
+    digits = set(re.findall(r"[0-9]+", b))
+    lost += [x for x in dict.fromkeys(_NUMBER_RE.findall(a)) if not set(re.findall(r"[0-9]+", x)) <= digits]
+    days = {re.sub(r"[()曜日]", "", x) or "日" for x in check_meaning.WEEK.findall(b)}
+    lost += [x for x in dict.fromkeys(check_meaning.WEEK.findall(a)) if (re.sub(r"[()曜日]", "", x) or "日") not in days]
+    if _UNSURE_RE.search(a) and not _UNSURE_RE.search(b):
+        lost.append("未確認の断り")
+    return lost
+
+
+def check(text: str, scene: str | None = None, orig: str | None = None) -> list[dict]:
+    """全部の検査。[{line, text, say, level, kind}] を返す。level が fix の物だけが「止める物」。"""
+    out = [{**h, "kind": "言葉"} for h in word_hits(text)]
+    out += [{**h, "kind": "距離感"} for h in (distance_hits(text, scene) if scene else _shop_hits(text))]
+    out += [{**h, "kind": "読みやすさ"} for h in readability_hits(text)]
+    if orig is not None:
+        out += [{"line": 0, "text": x, "say": "元の文にある。残すか、消してよいかを確認する", "level": "fix", "kind": "事実"} for x in lost_facts(orig, text)]
+    return sorted(out, key=lambda h: h["line"])
+
+
+def problems(text: str, skip: tuple[str, ...] = ()) -> list[str]:
+    """止める物を、文ごとに1行へまとめる。skip は、書き手が前に確認して残した言葉。"""
+    lines = text.splitlines()
+    grouped: dict[str, list[str]] = {}
+    for h in check(text):
+        if h["level"] != "fix" or h["text"] in skip:
+            continue
+        if h["kind"] == "読みやすさ":
+            grouped.setdefault(f"「{h['text']}」", []).append(h["say"])
+            continue
+        line = lines[h["line"] - 1] if 0 < h["line"] <= len(lines) else h["text"]
+        sentence = next((s for s in re.findall(r"[^。！？!?]+", line) if h["text"] in s), h["text"]).strip()
+        at = sentence.find(h["text"])
+        if len(sentence) > 44:
+            start = max(0, at - 16)
+            sentence = ("…" if start else "") + sentence[start:start + 42] + "…"
+        grouped.setdefault(f"「{sentence}」", []).append(f"{h['text']}→{h['say']}")
+    return [f"・{s}：{'／'.join(dict.fromkeys(v))}" for s, v in grouped.items()][:8]
+
+
+# ---- フック ----
+def _state_path(*key: str) -> str | None:
+    """止めた下書きを置くファイル。自分だけが読める一時フォルダを使い、1日より古い物は消す。使えない時は None。"""
+    uid = getattr(os, "getuid", lambda: 0)()
+    folder = os.path.join(tempfile.gettempdir(), f"nihongo-lint-{uid}")
     try:
         os.makedirs(folder, mode=0o700, exist_ok=True)
-        os.close(os.open(os.path.join(folder, name), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        info = os.lstat(folder)
+        if not stat.S_ISDIR(info.st_mode) or (hasattr(os, "getuid") and (info.st_uid != uid or info.st_mode & 0o077)):
+            return None
+        for entry in os.scandir(folder):
+            if entry.is_file(follow_symlinks=False) and time.time() - entry.stat(follow_symlinks=False).st_mtime > 86400:
+                os.unlink(entry.path)
+    except OSError:
+        return None
+    return os.path.join(folder, hashlib.sha256(json.dumps(key).encode()).hexdigest()[:24])
+
+
+def _load(path: str | None) -> dict:
+    try:
+        with open(path or "", encoding="utf-8") as f:
+            state = json.load(f)
+        return state if isinstance(state, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save(path: str | None, state: dict) -> bool:
+    if path is None:
+        return False
+    try:
+        if os.path.lexists(path):
+            os.unlink(path)
+        with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False)
         return True
     except OSError:
         return False
+
+
+def _forget(path: str | None) -> None:
+    try:
+        os.unlink(path or "")
+    except OSError:
+        pass
+
+
+def _judge(text: str, path: str | None, again: bool, remember: bool) -> str | None:
+    """止める理由を返す。1回目は書き方、2回目は1回目の下書きから消えた事実だけを見る。
+
+    remember が真の時（保存・投稿）は、書き直した後にも残した言葉を覚え、同じ場所では同じ言葉で止めない。
+    """
+    state = _load(path)
+    count = state.get("count", 0)
+    if count == 1:
+        # 止めた言葉の中の数字（「2段目」など）は、書き換えで消えてよい
+        lost = lost_facts(str(state.get("text", "")), text, tuple(state.get("flagged", ())))
+        if lost and _save(path, {**state, "count": 2}):
+            return ("（nihongo-check）書き直しで消えた事実があります：" + "、".join(lost[:8])
+                    + "。必要な物を戻してください。不要だと判断した物は、そのままで構いません。")
+    if count or again:
+        _forget(path)
+        kept = [w for w in state.get("flagged", ()) if w in text]
+        if remember and kept:
+            _save(path, {"count": 0, "kept": kept})
+        return None
+    kept = tuple(state.get("kept", ()))
+    found = problems(text, kept)
+    if not found:
+        return None
+    flagged = [*kept, *(h["text"] for h in check(text) if h["level"] == "fix" and h["kind"] != "読みやすさ")]
+    if not _save(path, {"count": 1, "text": text, "flagged": flagged}):
+        return None  # 記録できない時は、何度も止めてしまわないように通す
+    return "（nihongo-check）普段の日本語に書き直す所：\n" + "\n".join(found) + "\n" + _ADVICE
 
 
 def _tool_text(name: str, data: dict) -> tuple[str, str]:
@@ -98,8 +336,7 @@ def _tool_text(name: str, data: dict) -> tuple[str, str]:
     elif not _POST_RE.search(name):
         return "", ""
     text = "\n".join(str(data[k]) for k in _TEXT_KEYS if isinstance(data.get(k), str))
-    # 投稿には行き先が無いことがあるので、本文も見分けに使う
-    return text, target or name + text
+    return text, target or name
 
 
 def run_hook(raw: str) -> dict | None:
@@ -107,19 +344,21 @@ def run_hook(raw: str) -> dict | None:
     try:
         data = json.loads(raw)
         event = data.get("hook_event_name")
+        session = str(data.get("session_id", ""))
         if event == "PreToolUse":
             text, target = _tool_text(str(data.get("tool_name", "")), data.get("tool_input") or {})
-            found = problems(text) if text else []
-            if found and _first_time(str(data.get("session_id", "")), target):
-                return {"hookSpecificOutput": {
-                    "hookEventName": event, "permissionDecision": "deny",
-                    "permissionDecisionReason": "（nihongo-check）まだ保存・投稿していません。普段の用語に変更する所："
-                                                + "、".join(found) + "。" + _ADVICE + "修正後に、もう一度実行してください。"}}
-        elif event == "Stop" and not data.get("stop_hook_active"):
-            found = problems(str(data.get("last_assistant_message") or ""))
-            if found:
-                return {"decision": "block", "reason": "（nihongo-check）普段の用語に変更する所：" + "、".join(found) + "。"
-                        + _ADVICE + "修正した返事だけを、経過を書かずに出力してください。"}
+            reason = _judge(text, _state_path(session, target), False, True) if text else None
+            if reason:
+                return {"hookSpecificOutput": {"hookEventName": event, "permissionDecision": "deny",
+                                               "permissionDecisionReason": reason + "\nまだ保存・投稿していません。書き直してから、もう一度実行してください。"}}
+        elif event == "Stop":
+            again = bool(data.get("stop_hook_active"))
+            path = _state_path(session, "Stop")
+            if not again:
+                _forget(path)  # 前の返事の記録が残っていたら消す
+            reason = _judge(str(data.get("last_assistant_message") or ""), path, again, False)
+            if reason:
+                return {"decision": "block", "reason": reason + "\n書き直した返事の全文だけを、経過を書かずに出力してください。"}
     except Exception:  # フックの不具合で作業を止めない
         return None
     return None
