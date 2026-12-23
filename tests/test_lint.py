@@ -20,7 +20,7 @@ class LintTest(unittest.TestCase):
 
     def test_report_words(self):
         for bad, good in (("設定ファイルの正本を更新し、テストも通りました。", "元のファイル"), ("新しい版のアプリを保存しました。", "バージョン"),
-                          ("古いデータの控えを保存しています。", "バックアップ"), ("APIのテストが通りました。この枝にpushしました。", "ブランチ")):
+                          ("古いデータの控えを保存しています。", "バックアップ"), ("この枝にpushしました。テストも通りました。", "ブランチ"), ("APIのテストが通りました。この枝にpushしました。", "ブランチ")):
             with self.subTest(bad=bad):
                 self.assertIn(good, "".join(lint.problems(bad)))
 
