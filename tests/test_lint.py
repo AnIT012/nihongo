@@ -166,3 +166,40 @@ class LintTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DocumentWordsTest(unittest.TestCase):
+    """保存する文書（.md、.txt）では、常体の計画書や手順書でもAIの言葉を止める。"""
+
+    def setUp(self):
+        patch = unittest.mock.patch.object(lint, "_own_words", lambda: [])
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    HEAD = "# 移行の手順\n対象はフォルダと設定ファイル。\n"
+
+    def test_plain_style_documents_are_checked(self):
+        for bad, good in (("変える前の版は Old に置く。", "バージョン"), ("最新の1版だけを表に置く。", "バージョン"), ("コードが読んでいない事を確かめる。", "確認"),
+                          ("段Aで設定を書き換える。", "手順"), ("段ごとにテストを実行する。", "手順"), ("ページの題と同じにする。", "タイトル"),
+                          ("新しい題では同じ差が出ない。", "問題"), ("レビューの直しを入れる前の点数。", "修正"), ("一覧の置き場を先に決める。", "保存先")):
+            with self.subTest(bad=bad):
+                self.assertIn(good, "".join(lint.problems(self.HEAD + bad, doc=True)))
+
+    def test_normal_words_in_documents_pass(self):
+        for ok in ("日本語版と英語版の最新版を公開する。", "試用版のテストを実行する。", "第2版の出版に合わせて更新する。", "申請には住民票の写しを添付する。",
+                   "面接を翌日に控えた人へ送る。", "自転車置き場の案内を更新する。", "置き場所はファイルの先頭に書く。", "段階1のテストを実行する。", "値段と普段の使い方を書く。",
+                   "手直しと見直しの件数を数える。", "やり直した回数を記録する。", "問題と課題を一覧にする。", "「版」「確かめ」のような言葉は使わない。"):
+            with self.subTest(ok=ok):
+                self.assertEqual([], lint.problems(self.HEAD + ok, doc=True))
+
+    def test_chat_replies_are_not_documents(self):
+        """doc を付けない短い返事では、文書用の広い規則を使わない。"""
+        self.assertEqual([], lint.problems("この版でいいと思うよ。段ごとに見ていこうね。"))
+
+    def test_hook_checks_saved_markdown_as_document(self):
+        with tempfile.TemporaryDirectory() as home, unittest.mock.patch.dict(os.environ, {"HOME": home}):
+            raw = json.dumps({"hook_event_name": "PreToolUse", "session_id": "doc-" + os.path.basename(home), "tool_name": "Write",
+                              "tool_input": {"file_path": "/tmp/plan.md", "content": self.HEAD + "変える前の版は Old に置く。"}})
+            out = lint.run_hook(raw)
+            self.assertEqual("deny", out["hookSpecificOutput"]["permissionDecision"])
+            self.assertIn("バージョン", out["hookSpecificOutput"]["permissionDecisionReason"])

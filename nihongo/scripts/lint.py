@@ -111,9 +111,15 @@ def _rules() -> tuple[dict, ...]:
     return tuple(r for name in ("lint_rules.json", "ng_rules.json") for r in claude_go.load_rules(os.path.join(_HERE, name)))
 
 
-def word_hits(text: str) -> list[dict]:
+def _is_doc(text: str) -> bool:
+    """保存する文書が仕事の文書か。「ました」が無い計画書や手順書も含める。会話の書き起こしは除く。"""
+    return len(_TALK_RE.findall(text)) < 3 and len({m.group(0) for m in _WORK_RE.finditer(text)}) >= 2
+
+
+def word_hits(text: str, doc: bool = False) -> list[dict]:
+    """doc が真の時（.md や .txt への保存）は、常体の計画書や手順書も仕事の報告と同じ規則で調べる。"""
     hits = claude_go.find(text, claude_go.load_rules()) if claude_go.is_dev_text(text) else []
-    report = is_report(text)
+    report = is_report(text) or (doc and _is_doc(text))
     # always はいつでも、work は仕事の話が少しでもあれば、report は仕事の報告だと分かる時だけ使う
     active = {"always", "work", "report"} if report else {"always", "work"} if _is_work(text) else {"always"}
     # near の規則は、同じ文にデータや開発の言葉がある時だけ止めるので、短い返事でも使う
@@ -239,9 +245,9 @@ def lost_facts(orig: str, draft: str, ignore: tuple[str, ...] = ()) -> list[str]
     return lost
 
 
-def check(text: str, scene: str | None = None, orig: str | None = None) -> list[dict]:
+def check(text: str, scene: str | None = None, orig: str | None = None, doc: bool = False) -> list[dict]:
     """全部の検査。[{line, text, say, level, kind}] を返す。level が fix の物だけが「止める物」。"""
-    out = [{**h, "kind": "言葉"} for h in word_hits(text)]
+    out = [{**h, "kind": "言葉"} for h in word_hits(text, doc)]
     out += [{**h, "kind": "距離感"} for h in (distance_hits(text, scene) if scene else _shop_hits(text))]
     out += [{**h, "kind": "読みやすさ"} for h in readability_hits(text)]
     if orig is not None:
@@ -249,11 +255,11 @@ def check(text: str, scene: str | None = None, orig: str | None = None) -> list[
     return sorted(out, key=lambda h: h["line"])
 
 
-def problems(text: str, skip: tuple[str, ...] = ()) -> list[str]:
+def problems(text: str, skip: tuple[str, ...] = (), doc: bool = False) -> list[str]:
     """止める物を、文ごとに1行へまとめる。skip は、書き手が前に確認して残した言葉。"""
     lines = text.splitlines()
     grouped: dict[str, list[str]] = {}
-    for h in check(text):
+    for h in check(text, doc=doc):
         if h["level"] != "fix" or h["text"] in skip:
             continue
         if h["kind"] == "読みやすさ":
@@ -324,7 +330,7 @@ def _forget(path: str | None) -> None:
         pass
 
 
-def _judge(text: str, path: str | None, again: bool, remember: bool) -> str | None:
+def _judge(text: str, path: str | None, again: bool, remember: bool, doc: bool = False) -> str | None:
     """止める理由を返す。1回目は書き方、2回目は1回目の下書きから消えた事実だけを見る。
 
     remember が真の時（保存・投稿）は、書き直した後にも残した言葉を覚え、同じ場所では同じ言葉で止めない。
@@ -344,11 +350,11 @@ def _judge(text: str, path: str | None, again: bool, remember: bool) -> str | No
             _save(path, {"count": 0, "kept": kept})
         return None
     kept = tuple(state.get("kept", ()))
-    found = problems(text, kept)
+    found = problems(text, kept, doc)
     ask = doubtful(text, kept)
     if not found and not ask:
         return None
-    flagged = [*kept, *(h["text"] for h in check(text) if h["level"] == "fix" and h["kind"] != "読みやすさ"), *(a.split("→")[0] for a in ask)]
+    flagged = [*kept, *(h["text"] for h in check(text, doc=doc) if h["level"] == "fix" and h["kind"] != "読みやすさ"), *(a.split("→")[0] for a in ask)]
     if not _save(path, {"count": 1, "text": text, "flagged": flagged}):
         return None  # 記録できない時は、何度も止めてしまわないように通す
     parts = ["（nihongo-check）"]
@@ -378,7 +384,8 @@ def run_hook(raw: str) -> dict | None:
         session = str(data.get("session_id", ""))
         if event == "PreToolUse":
             text, target = _tool_text(str(data.get("tool_name", "")), data.get("tool_input") or {})
-            reason = _judge(text, _state_path(session, target), False, True) if text else None
+            is_file = target.lower().endswith((".md", ".txt"))
+            reason = _judge(text, _state_path(session, target), False, True, is_file) if text else None
             if reason:
                 return {"hookSpecificOutput": {"hookEventName": event, "permissionDecision": "deny",
                                                "permissionDecisionReason": reason + "\nまだ保存・投稿していません。書き直してから、もう一度実行してください。"}}

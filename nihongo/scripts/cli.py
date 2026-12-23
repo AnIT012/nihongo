@@ -534,7 +534,7 @@ def cmd_lint(args: argparse.Namespace) -> int:
             continue
         if claude_go.has_open_fence(text):
             print(f"注意: {path} には閉じていないコードブロックがあり、その後ろは調べていません。", file=sys.stderr)
-        hits = lint.check(text, args.scene, orig)
+        hits = lint.check(text, args.scene, orig, doc=args.doc)
         if args.dialect:
             seen = {(h["line"], h["text"]) for h in hits}
             hits += [{**h, "level": "look", "kind": "言葉"} for h in check_dialect.find(text, args.scene) if (h["line"], h["text"]) not in seen]
@@ -1179,6 +1179,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_lint.add_argument("--orig", default=None, help="書き直す前の文。消えた数字・曜日・URL・未確認の断りも調べる")
     p_lint.add_argument("--hook", action="store_true", help="Claude Code の PreToolUse・Stop フックとして動かす")
     p_lint.add_argument("--dialect", choices=("claude",), default=None, help="AIの文に出やすい和語・帳簿語も調べる")
+    p_lint.add_argument("--doc", action="store_true", help="保存する文書として調べる（常体の計画書や手順書でも、仕事の文書の規則を使う）")
     p_lint.add_argument("--json", action="store_true", help="JSON 形式で出力する")
     p_lint.set_defaults(func=cmd_lint)
 

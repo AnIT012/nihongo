@@ -103,10 +103,10 @@ def find(text: str, rules: list[dict] | None = None) -> list[dict]:
                             continue
                         taken[m.start():m.end()] = b"\x01" * (m.end() - m.start())
                         level = rule["level"]
-                        if rule.get("near"):
-                            named = sentence[max(0, m.start() - 1):m.start()] == "「" and sentence[m.end():m.end() + 1] == "」"
-                            rest = sentence[:m.start()] + " " + sentence[m.end():]
-                            if named or not (_NEAR_RE.search(rest) or _NEAR_RE.search(around)):
-                                level = "look"
+                        # 「」の中がその言葉だけなら、言葉そのものの話なので止めない
+                        named = sentence[max(0, m.start() - 1):m.start()] == "「" and sentence[m.end():m.end() + 1] == "」"
+                        rest = sentence[:m.start()] + " " + sentence[m.end():]
+                        if named or (rule.get("near") and not (_NEAR_RE.search(rest) or _NEAR_RE.search(around))):
+                            level = "look"
                         hits.append({"line": number, "text": m.group(0), "say": rule["say"], "level": level})
     return hits
