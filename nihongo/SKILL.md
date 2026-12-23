@@ -54,6 +54,7 @@ metadata:
 - お知らせ・案内・お詫び・行政の文・規約 → `references/notices.md`
 - UI・アプリ・Webの文言 → `references/ui-copy.md`
 - スライド・企画書・報告書・議事録・手順書・表 → `references/slides-and-documents.md`
+- 頼まれた作業の結果の報告（チャットでも読む） → `references/work-report.md`
 - README・技術文書・開発者向け説明・コミットやPR → `references/technical-writing.md`
 - ES・志望動機・自己PR → `references/entry-sheet.md`
 - エッセイ・感想・ブログの導入・紹介文 → `references/essays-and-promotion.md`
