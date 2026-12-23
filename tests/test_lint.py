@@ -218,3 +218,17 @@ class LabelTest(unittest.TestCase):
                    "用紙はA4で、見出しはH2にします。", "PR #615 と `W3` の設定を確認しました。", "| H6 | 報告の指示を直した形 |\n\nH6は31%でした。"):
             with self.subTest(ok=ok):
                 self.assertEqual([], lint.label_hits(ok))
+
+
+class MentionTest(unittest.TestCase):
+    """言葉そのものを話題にした文（引用、言い換えの説明）は止めない。"""
+
+    def test_mentions_pass(self):
+        for ok in ("設定ファイルを確認しました。「確かめる」は「確認する」に直しました。", "テストの結果を保存しました。直した所は、版→バージョン、正本→元のファイルです。",
+                   "ファイルを更新しました。「新しい版」という言い方は使いません。"):
+            with self.subTest(ok=ok):
+                self.assertEqual([], lint.problems(ok))
+
+    def test_real_use_is_still_stopped(self):
+        self.assertTrue(lint.problems("設定ファイルの正本を更新し、テストも通りました。新しい版のアプリを保存しました。"))
+        self.assertTrue(lint.problems("担当者は「設定ファイルの正本を更新してテストも通りました」と報告しました。"))

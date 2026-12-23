@@ -104,7 +104,11 @@ def find(text: str, rules: list[dict] | None = None) -> list[dict]:
                         taken[m.start():m.end()] = b"\x01" * (m.end() - m.start())
                         level = rule["level"]
                         # 「」の中がその言葉だけなら、言葉そのものの話なので止めない
-                        named = sentence[max(0, m.start() - 1):m.start()] == "「" and sentence[m.end():m.end() + 1] == "」"
+                        # 「確かめる」のような短い引用と、「版→バージョン」のような言い換えの説明も同じ
+                        opened = sentence.rfind("「", 0, m.start() + 1)
+                        closed = sentence.find("」", m.end())
+                        named = (opened >= 0 and closed >= 0 and closed - opened <= 10 and "」" not in sentence[opened:m.start()]) \
+                            or bool(re.match(r"[ぁ-ん]{0,3}」?\s*(?:→|->|⇒)", sentence[m.end():m.end() + 8]))
                         rest = sentence[:m.start()] + " " + sentence[m.end():]
                         if named or (rule.get("near") and not (_NEAR_RE.search(rest) or _NEAR_RE.search(around))):
                             level = "look"
