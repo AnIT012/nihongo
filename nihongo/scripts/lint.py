@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -72,6 +73,10 @@ _BULLET_RE = re.compile(r"^\s*(?:[-*・●]|[0-9０-９]{1,2}[.．)）])\s*(.+)$
 _PARTICLE_END_RE = re.compile(r"(?:[はがをにへでとも]|から|まで|より|の|く|て|り|し|ば|ら)$")
 
 _ADVICE = "1語だけを替えず、その文を意味から書き直してください。数字、名前、条件、未確認の範囲は変えません。引用や固有の名前なら、そのままで構いません。"
+# 本物の物も指すが、AIが仕事の報告でたとえに使う事が多い言葉。前後から決められない時は、書いた本人に判断させる
+_ASK_RE = re.compile(r"枝|棚|札|箱|束|物置|物差し|ものさし|見張|門番|関門|手当て|出どころ|出処|突き?合わせ|置き場|置場|控え|写し|受け口|題$|直し|正本|版|段目|土台|型$|静かに|黙って"
+                     r"|当て直|組み直|道順|下見|決まり|台本|持ち主|台帳|見本|知らせ|掘|拾|倒|穴|住|運|約束|伏せ|効")
+_ASK_ADVICE = "次の言葉は、たとえや直訳で使った時だけ書き直してください。本物の物や普段の意味なら、そのままで構いません："
 _TEXT_KEYS = ("content", "new_string", "text", "body", "message", "markdown")
 _POST_RE = re.compile(r"(?:post|send|reply|create|update|add)\w*(?:message|comment|reply|draft|page|doc)", re.I)
 _UNSURE_RE = re.compile(r"未確認|未検証|(?:確認|検証|テスト)(?:は|が)?(?:でき|し)て(?:い)?(?:ません|ない)|まだ(?:確認|試し|検証)|試して(?:い)?(?:ません|ない)")
@@ -100,13 +105,24 @@ def _own_words() -> list[dict]:
         return []
 
 
+@functools.lru_cache(maxsize=None)
+def _rules() -> tuple[dict, ...]:
+    """規則は1回だけ読む。"""
+    return tuple(r for name in ("lint_rules.json", "ng_rules.json") for r in claude_go.load_rules(os.path.join(_HERE, name)))
+
+
 def word_hits(text: str) -> list[dict]:
     hits = claude_go.find(text, claude_go.load_rules()) if claude_go.is_dev_text(text) else []
     report = is_report(text)
     # always はいつでも、work は仕事の話が少しでもあれば、report は仕事の報告だと分かる時だけ使う
     active = {"always", "work", "report"} if report else {"always", "work"} if _is_work(text) else {"always"}
-    rules = [r for r in claude_go.load_rules(os.path.join(_HERE, "lint_rules.json")) if r["when"] in active]
-    hits += claude_go.find(text, rules + (_own_words() if report else []))
+    # near の規則は、同じ文にデータや開発の言葉がある時だけ止めるので、短い返事でも使う
+    # ng_rules.json はNGワード辞書を規則にした物。min がある規則は、その回数以上使った時だけ候補にする
+    rules = [r for r in _rules() if r["when"] in active or r.get("near")]
+    hits += claude_go.find(text, [r for r in rules if "min" not in r] + (_own_words() if report else []))
+    for rule in (r for r in rules if "min" in r):
+        found = claude_go.find(text, [rule])
+        hits += found if len(found) >= rule["min"] else []
     seen: set[tuple] = set()
     return [h for h in sorted(hits, key=lambda h: h["line"])
             if (h["line"], h["text"]) not in seen and not seen.add((h["line"], h["text"]))]
@@ -253,6 +269,14 @@ def problems(text: str, skip: tuple[str, ...] = ()) -> list[str]:
     return [f"・{s}：{'／'.join(dict.fromkeys(v))}" for s, v in grouped.items()][:8]
 
 
+def doubtful(text: str, skip: tuple[str, ...] = ()) -> list[str]:
+    """たとえかどうかを、書いた本人に判断させる言葉。結果や状態を述べた文だけで見る。"""
+    if len(_TALK_RE.findall(text)) >= 3 or not re.search(_REPORT_RE.pattern + r"|(?:です|ます|でした|ください)(?=[。！\s]|$)", text):
+        return []
+    found = {h["text"]: h["say"] for h in word_hits(text) if h["level"] == "look" and _ASK_RE.search(h["text"]) and h["text"] not in skip}
+    return [f"{word}→{say}" for word, say in found.items()][:6]
+
+
 # ---- フック ----
 def _state_path(*key: str) -> str | None:
     """止めた下書きを置くファイル。自分だけが読める一時フォルダを使い、1日より古い物は消す。使えない時は None。"""
@@ -321,12 +345,18 @@ def _judge(text: str, path: str | None, again: bool, remember: bool) -> str | No
         return None
     kept = tuple(state.get("kept", ()))
     found = problems(text, kept)
-    if not found:
+    ask = doubtful(text, kept)
+    if not found and not ask:
         return None
-    flagged = [*kept, *(h["text"] for h in check(text) if h["level"] == "fix" and h["kind"] != "読みやすさ")]
+    flagged = [*kept, *(h["text"] for h in check(text) if h["level"] == "fix" and h["kind"] != "読みやすさ"), *(a.split("→")[0] for a in ask)]
     if not _save(path, {"count": 1, "text": text, "flagged": flagged}):
         return None  # 記録できない時は、何度も止めてしまわないように通す
-    return "（nihongo-check）普段の日本語に書き直す所：\n" + "\n".join(found) + "\n" + _ADVICE
+    parts = ["（nihongo-check）"]
+    if found:
+        parts.append("普段の日本語に書き直す所：\n" + "\n".join(found) + "\n" + _ADVICE)
+    if ask:
+        parts.append(_ASK_ADVICE + "、".join(ask))
+    return "\n".join(parts).replace("（nihongo-check）\n", "（nihongo-check）", 1)
 
 
 def _tool_text(name: str, data: dict) -> tuple[str, str]:
