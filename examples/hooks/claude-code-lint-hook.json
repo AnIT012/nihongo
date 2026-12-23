@@ -1,10 +1,15 @@
 {
   "hooks": {
-    "Stop": [
-      { "hooks": [{ "type": "command", "command": "nihongo-check lint --hook", "timeout": 10 }] }
-    ],
     "PreToolUse": [
-      { "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "nihongo-check lint --hook", "timeout": 10 }] }
+      {
+        "matcher": "Write|Edit",
+        "hooks": [{ "type": "command", "command": "nihongo-check lint --hook" }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "nihongo-check lint --hook" }]
+      }
     ]
   }
 }
