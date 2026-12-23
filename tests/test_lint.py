@@ -135,6 +135,13 @@ class LintTest(unittest.TestCase):
             self.assertTrue(stop(bad, False))  # 次の返事ではまた調べる
             self.assertIsNone(stop("設定の元のファイルを保存しました。3件のテストは未確認です。", True))
 
+    def test_hook_checks_tex_before_saving(self):
+        with tempfile.TemporaryDirectory() as d, unittest.mock.patch.object(tempfile, "gettempdir", return_value=d):
+            def write(path):
+                return lint.run_hook(json.dumps(dict(hook_event_name="PreToolUse", session_id="t", tool_name="Write", tool_input={"file_path": path, "content": "\\section{結果}\n評価データの正本を更新しました。精度は91.2\\%でした。"})))
+            self.assertTrue(write("paper.tex"))
+            self.assertIsNone(write("main.py"))
+
     def test_hook_remembers_kept_words(self):
         with tempfile.TemporaryDirectory() as d, unittest.mock.patch.object(tempfile, "gettempdir", return_value=d):
             def write(text):

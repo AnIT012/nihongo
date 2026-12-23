@@ -78,6 +78,7 @@ _ASK_RE = re.compile(r"枝|棚|札|箱|束|物置|物差し|ものさし|見張|
                      r"|当て直|組み直|道順|下見|決まり|台本|持ち主|台帳|見本|知らせ|掘|拾|倒|穴|住|運|約束|伏せ|効|接地|解像度|握|踏|赤|緑|倉庫|原料|輸出|沈黙|(?:^|[^一-龠])口|窓|手触り|引き継ぎ")
 _ASK_ADVICE = "次の言葉は、たとえや直訳で使った時だけ書き直してください。本物の物や普段の意味なら、そのままで構いません："
 _TEXT_KEYS = ("content", "new_string", "text", "body", "message", "markdown")
+_DOC_EXT = (".md", ".txt", ".tex")  # 保存の前に検査する文書の種類
 _POST_RE = re.compile(r"(?:post|send|reply|create|update|add)\w*(?:message|comment|reply|draft|page|doc)", re.I)
 _UNSURE_RE = re.compile(r"未確認|未検証|(?:確認|検証|テスト)(?:は|が)?(?:でき|し)て(?:い)?(?:ません|ない)|まだ(?:確認|試し|検証)|試して(?:い)?(?:ません|ない)")
 
@@ -393,7 +394,7 @@ def _judge(text: str, path: str | None, again: bool, remember: bool, doc: bool =
 def _tool_text(name: str, data: dict) -> tuple[str, str]:
     target = str(data.get("file_path") or "")
     if name in ("Write", "Edit"):
-        if not target.lower().endswith((".md", ".txt")):
+        if not target.lower().endswith(_DOC_EXT):
             return "", ""
     elif not _POST_RE.search(name):
         return "", ""
@@ -409,7 +410,7 @@ def run_hook(raw: str) -> dict | None:
         session = str(data.get("session_id", ""))
         if event == "PreToolUse":
             text, target = _tool_text(str(data.get("tool_name", "")), data.get("tool_input") or {})
-            is_file = target.lower().endswith((".md", ".txt"))
+            is_file = target.lower().endswith(_DOC_EXT)
             reason = _judge(text, _state_path(session, target), False, True, is_file) if text else None
             if reason:
                 return {"hookSpecificOutput": {"hookEventName": event, "permissionDecision": "deny",

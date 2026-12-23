@@ -252,7 +252,7 @@ pip で入れると `nihongo-check` コマンド（`nihongo_check` 名前空間�
 そのまま使える設定例を `examples/hooks/` に置いています。
 
 - **Claude Code Hook**：[examples/hooks/claude-code-hook.json](examples/hooks/claude-code-hook.json) — `PostToolUse`（`Edit|Write`）で0トークン実行し、意味のズレ候補があれば終了コード `2` で通知します。
-- **Claude Code Hook（AIの言葉の検査）**：[examples/hooks/claude-code-lint-hook.json](examples/hooks/claude-code-lint-hook.json) — `.md` と `.txt` を保存する前（`PreToolUse`）と返事の終わり（`Stop`）に `nihongo-check lint --hook` を0トークンで実行し、「正本」「版」「確かめ」のような言葉があれば止めて、同じ Claude に書き直させます。
+- **Claude Code Hook（AIの言葉の検査）**：[examples/hooks/claude-code-lint-hook.json](examples/hooks/claude-code-lint-hook.json) — `.md`・`.txt`・`.tex` を保存する前（`PreToolUse`）と返事の終わり（`Stop`）に `nihongo-check lint --hook` を0トークンで実行し、「正本」「版」「確かめ」のような言葉があれば止めて、同じ Claude に書き直させます。
 - **GitHub Actions**：[examples/hooks/github-actions-docs-check.yml](examples/hooks/github-actions-docs-check.yml) — PR で変更した Markdown ファイルに意図しない意味のズレがないか自動で確かめます。
 
 ### Personal を育てる HITL 受信箱（`inbox`）と MCP 連携（`nihongo-mcp`）
