@@ -303,6 +303,206 @@ a { color: inherit; text-decoration: none; }
   font-weight: 700;
 }
 .hero-status.show { display: block; }
+.inapp-hint {
+  display: none;
+  margin: 14px auto 0;
+  max-width: 460px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.inapp-hint.show { display: block; }
+/* Post-Download Blurred Modal */
+.dl-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(17, 17, 17, 0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+.dl-modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.dl-modal {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E2;
+  border-radius: 20px;
+  padding: 32px 32px 26px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+  text-align: left;
+  transform: translateY(8px) scale(0.985);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dl-modal-backdrop.open .dl-modal {
+  transform: translateY(0) scale(1);
+}
+.dl-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.dl-modal-close:hover { background: var(--soft); color: var(--ink); }
+.dl-modal-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--muted);
+  padding-right: 28px;
+}
+.dl-modal-file::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  flex: none;
+}
+.dl-modal-step {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.dl-modal-recopy {
+  display: none;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #D4D4D0;
+  background: #FAFAF9;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dl-modal-recopy.show { display: inline-flex; align-items: center; gap: 6px; }
+.manual-copy {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  font: inherit;
+}
+.dl-modal-recopy:hover { border-color: var(--ink); background: #FFFFFF; }
+.dl-modal-sep {
+  margin: 18px 0 20px;
+  border: 0;
+  border-top: 1px solid #ECECE8;
+}
+.dl-modal-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.dl-modal-pal {
+  width: 72px;
+  height: 83px;
+  flex: none;
+  background: url("pal-bow.png") 0 0 / 200% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: palBow 2.6s steps(1) infinite;
+}
+@keyframes palBow {
+  0%, 42% { background-position: 0 0; }
+  43%, 100% { background-position: 100% 0; }
+}
+.dl-modal h3 {
+  font-size: 21.5px;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.dl-modal-lead {
+  margin-top: 5px;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--red);
+  line-height: 1.4;
+}
+.dl-modal-support-txt {
+  margin-top: 14px;
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--body);
+}
+.dl-modal-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dl-modal-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 15px 22px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+.dl-modal-primary:hover { background: var(--red); transform: translateY(-1px); }
+.dl-modal-dismiss {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dl-modal-dismiss:hover { color: var(--ink); background: var(--soft); }
+@media (max-width: 520px) {
+  .dl-modal { padding: 26px 22px 20px; border-radius: 18px; }
+  .dl-modal-hero { gap: 14px; }
+  .dl-modal-pal { width: 60px; height: 69px; }
+  .dl-modal h3 { font-size: 18px; }
+  .dl-modal-lead { font-size: 16px; }
+  .dl-modal-support-txt { font-size: 14px; }
+  .dl-modal-primary { font-size: 15px; padding: 14px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-modal-backdrop, .dl-modal { transition: none !important; }
+  .dl-modal-pal { animation: none !important; background-position: 100% 0; }
+}
 .hero-meta {
   margin-top: 28px;
   font-size: 13.5px;
@@ -312,6 +512,15 @@ a { color: inherit; text-decoration: none; }
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px 22px;
+}
+.hero-meta a {
+  color: inherit;
+  text-decoration: none;
+}
+.hero-meta a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
   .hero::after, .hero-logo .ch, .hero-dot, .hero-dot::before, .hero-dot::after, .hero-title span::after {
@@ -1149,11 +1358,37 @@ a { color: inherit; text-decoration: none; }
 }
 .art-card:hover .art-go { color: var(--red-hover); }
 
-/* Concise Version Changelog inside Section 06 */
-.changelog-box {
-  margin-top: 34px;
-  padding-top: 24px;
+/* Quiet Record & Maker Note + Version Changelog inside Section 06 */
+.record-note {
+  margin-top: 32px;
+  padding-top: 22px;
   border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--body);
+}
+.record-note b {
+  color: var(--ink);
+  font-weight: 800;
+}
+.record-note a {
+  color: var(--body);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: #CFCFCB;
+  text-underline-offset: 3px;
+}
+.record-note a:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+.changelog-box {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid #EAEAE6;
 }
 .changelog-head {
   display: flex;
@@ -1176,10 +1411,10 @@ a { color: inherit; text-decoration: none; }
 .changelog-head a:hover { color: var(--ink); }
 .cl-row {
   display: grid;
-  grid-template-columns: 74px 96px 1fr;
+  grid-template-columns: 56px 96px 1fr;
   gap: 4px 14px;
   align-items: baseline;
-  padding: 10px 0;
+  padding: 9px 0;
   border-bottom: 1px solid #EFEFED;
   font-size: 13.5px;
   line-height: 1.65;
@@ -1238,16 +1473,36 @@ footer code b { color: var(--ink); }
 
 @media (max-width: 720px) {
   .col { padding: 0 20px; }
+  .nav { padding: 14px 0; }
   .nav-r a:not(.nav-gh):not(.nav-keep) { display: none; }
-  .hero { padding: 54px 0 56px; }
-  .hero-logo { font-size: 62px; }
-  .hero-title { font-size: 20px; text-wrap: balance; }
-  .band { padding: 60px 0; }
-  .sec-head { padding-bottom: 16px; margin-bottom: 28px; }
-  .sec-h { font-size: 24px; }
+  .hero { padding: 40px 0 44px; }
+  .hero-logo { font-size: 60px; }
+  .hero-title { font-size: 22.5px; text-wrap: balance; }
+  .hero-sub { font-size: 14.5px; line-height: 1.75; }
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 310px;
+    margin: 26px auto 0;
+    gap: 10px;
+  }
+  .hero-dl, .hero-jump { width: 100%; justify-content: center; padding: 14px 20px; }
+  .hero-meta { margin-top: 22px; font-size: 12.5px; gap: 6px 14px; }
+  .band { padding: 48px 0; }
+  .sec-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+  }
+  .sec-h { font-size: 22px; }
+  .sec-sub { font-size: 13.5px; }
+  .about-lead { font-size: 15px; line-height: 1.9; margin-bottom: 24px; padding-bottom: 24px; }
   .cap-grid, .opt-pair, .demo-grid, .radio-grid, .radio-grid.two, .use-grid, .how-flow {
     grid-template-columns: 1fr;
   }
+  .cap-box, .opt-card { padding: 18px 18px; }
   .add-row {
     flex-direction: column;
   }
@@ -1260,7 +1515,7 @@ footer code b { color: var(--ink); }
     width: 100% !important;
   }
   .drift-table tr {
-    padding: 16px 0;
+    padding: 14px 0;
     border-bottom: 1px solid #DFDFDB;
   }
   .drift-table tr:first-child { padding-top: 0; }
@@ -1272,20 +1527,26 @@ footer code b { color: var(--ink); }
   }
   .drift-table td:first-child {
     font-size: 15.5px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .drift-table td:nth-child(2) {
     margin-bottom: 8px;
   }
   .m-lbl { display: block; color: var(--muted); }
   .drift-table td:last-child .m-lbl { color: var(--red-hover); }
-  .use-grid { gap: 26px; }
-  .cap-grid { gap: 14px; }
+  .use-grid { gap: 22px; }
+  .cap-grid { gap: 12px; }
   .cloud-grid { grid-template-columns: 1fr 1fr; }
-  .fit-row { grid-template-columns: 28px 1fr; gap: 3px 10px; }
-  .fit-desc { grid-column: 2; }
-  .cl-row { grid-template-columns: 72px 1fr; gap: 2px 10px; }
+  .fit-row { grid-template-columns: 26px 1fr; gap: 2px 10px; padding: 12px 0; }
+  .fit-desc { grid-column: 2; font-size: 13.5px; }
+  .record-note { font-size: 13px; line-height: 1.85; gap: 8px; }
+  .cl-row { grid-template-columns: 52px 1fr; gap: 2px 10px; padding: 9px 0; font-size: 13px; }
   .cl-txt { grid-column: 1 / -1; }
+}
+@supports (word-break: auto-phrase) {
+  @media (max-width: 720px) {
+    .about-lead, .fit-desc, .drift-table td, .cap-box p, .use-item p { word-break: auto-phrase; }
+  }
 }
 </style>
 </head>
@@ -1321,9 +1582,11 @@ footer code b { color: var(--ink); }
         <button type="button" class="hero-dl" id="btn-hero-dl"><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>今すぐダウンロード</span></button>
         <button type="button" class="hero-jump" id="btn-hero-custom">カスタマイズしてダウンロード</button>
       </div>
+      <p class="inapp-hint" id="hero-inapp-hint">※Xなどのアプリ内ブラウザでは、ボタンからAIチャット用の全文をコピーできます（ファイル保存はSafari / Chromeで開いてください）。</p>
       <div class="hero-status" id="hero-status" role="status" aria-live="polite"></div>
       <div class="hero-meta">
         <span>v3.2.0</span>
+        <a href="https://github.com/AnIT012/nihongo/stargazers" target="_blank" rel="noopener">GitHub ★317</a>
         <span>無料・登録不要</span>
         <span>運営サーバー保存なし</span>
       </div>
@@ -1481,7 +1744,7 @@ footer code b { color: var(--ink); }
               <span class="cap-name">Lite</span>
               <span class="cap-role">普段のチャット用</span>
             </div>
-            <h3>約1,100字で短い返事や雑談を整えます</h3>
+            <h3>約1,200字で短い返事や雑談を整えます</h3>
             <p>重くならずに効くため、スマホのChatGPTやClaudeの通常チャットでもそのまま使えます。</p>
           </div>
           <div class="cap-specs">
@@ -1735,10 +1998,20 @@ footer code b { color: var(--ink); }
         </div>
       </div>
 
-      <div class="changelog-box" id="changelog" aria-label="主な更新履歴">
+      <div class="record-note" aria-label="公開からの経過と制作者">
+        <p><b>公開から8日（2026-11-24 時点）</b>：<a href="https://github.com/AnIT012/nihongo/stargazers" target="_blank" rel="noopener">GitHub ★317</a> ／ <a href="https://x.com/sincostansinhk" target="_blank" rel="noopener">X で36万回表示</a> ／ <a href="https://github.com/AnIT012/nihongo/issues?q=is%3Aissue" target="_blank" rel="noopener">利用者からの報告22件</a>・<a href="https://github.com/AnIT012/nihongo/pulls?q=is%3Apr+is%3Amerged" target="_blank" rel="noopener">修正の提供6件</a></p>
+        <p><b>作った人</b>：AnIT（20歳・CS専攻） ／ <a href="https://ofuse.me/754edfb1" target="_blank" rel="noopener">開発維持を応援する（OFUSE・100円〜・任意）</a></p>
+      </div>
+
+      <div class="changelog-box" id="changelog" aria-label="更新履歴">
         <div class="changelog-head">
-          <b>主な更新履歴</b>
-          <a href="https://github.com/AnIT012/nihongo/blob/main/CHANGELOG.md" target="_blank" rel="noopener">すべての履歴を見る（GitHub）→</a>
+          <b>更新履歴（v1.0〜v3.2）</b>
+          <a href="https://github.com/AnIT012/nihongo/blob/main/CHANGELOG.md" target="_blank" rel="noopener">細かな修正も含めてすべて見る（GitHub）→</a>
+        </div>
+        <div class="cl-row">
+          <span class="cl-ver">v3.2</span>
+          <span class="cl-date">未公開</span>
+          <span class="cl-txt">「正本」「版」「枝」のようなAI特有の言葉を減らすルールを追加。Claude Code では、保存する前と返事の終わりにプログラムで検査。</span>
         </div>
         <div class="cl-row">
           <span class="cl-ver">v3.1</span>
@@ -1756,14 +2029,44 @@ footer code b { color: var(--ink); }
           <span class="cl-txt">自分の文から口調を覚える書き方メモ、なりすまし・詐欺文の拒否、書き言葉ガイド、署名付き配布を追加。</span>
         </div>
         <div class="cl-row">
+          <span class="cl-ver">v2.2</span>
+          <span class="cl-date">2026-11-18</span>
+          <span class="cl-txt">余計な読点を減らす自動スクリプトを追加し、Lite（言い方調整）と Full（文章の組み立て）の役割を整理。</span>
+        </div>
+        <div class="cl-row">
+          <span class="cl-ver">v2.1</span>
+          <span class="cl-date">2026-11-18</span>
+          <span class="cl-txt">見出し・件名の手引きを追加。Issue 報告を受けて伏字保護、時刻や単位の照合、回帰テストを強化。</span>
+        </div>
+        <div class="cl-row">
           <span class="cl-ver">v2.0</span>
           <span class="cl-date">2026-11-17</span>
           <span class="cl-txt">普段の返事にも毎回使える軽量版（Lite）を追加し、場面別の手引き（Full）との2本立てに刷新。</span>
         </div>
         <div class="cl-row">
+          <span class="cl-ver">v1.4</span>
+          <span class="cl-date">2026-11-17</span>
+          <span class="cl-txt">書き手が意図した強調や説明表現を残すルールと、技術文書で見出し・箇条書きを優先する判断を追加。</span>
+        </div>
+        <div class="cl-row">
+          <span class="cl-ver">v1.3</span>
+          <span class="cl-date">2026-11-17</span>
+          <span class="cl-txt">長文（3段落・300字以上）の文と文のつながりルールと、字数埋めの作り話を防ぐルールを追加。</span>
+        </div>
+        <div class="cl-row">
+          <span class="cl-ver">v1.2</span>
+          <span class="cl-date">2026-11-17</span>
+          <span class="cl-txt">推敲の最後に数字・否定などの意味ズレを検出し、壊れた文だけを原文へ戻す自動スクリプトを追加。</span>
+        </div>
+        <div class="cl-row">
+          <span class="cl-ver">v1.1</span>
+          <span class="cl-date">2026-11-17</span>
+          <span class="cl-txt">技術文書の点検手順、推敲時の原文照合チェック、比較検証の記録を追加。</span>
+        </div>
+        <div class="cl-row">
           <span class="cl-ver">v1.0</span>
           <span class="cl-date">2026-11-17</span>
-          <span class="cl-txt">最初の公開。場面別の日本語ガイドに加え、1.x系で意味ズレ検査スクリプトと検証記録を整備。</span>
+          <span class="cl-txt">最初の公開。場面別の日本語ガイドと、自然な日本語へ整える基本ルールを公開。</span>
         </div>
       </div>
     </div>
@@ -1786,6 +2089,30 @@ footer code b { color: var(--ink); }
         </span>
       </div>
     </footer>
+  </div>
+</div>
+
+<div class="dl-modal-backdrop" id="dl-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dl-modal-title" aria-hidden="true">
+  <div class="dl-modal">
+    <button type="button" class="dl-modal-close" id="dl-modal-close" aria-label="閉じる">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="dl-modal-file" id="dl-modal-file" role="status">nihongo-setup.md を保存しました</div>
+    <p class="dl-modal-step" id="dl-modal-step">そのまま ChatGPT・Claude・Cursor などのチャット欄に添付して送るだけで使えます。</p>
+    <button type="button" class="dl-modal-recopy" id="dl-modal-recopy">チャット用ルールをもう一度コピー</button>
+    <hr class="dl-modal-sep">
+    <div class="dl-modal-hero">
+      <div class="dl-modal-pal" role="img" aria-label="お辞儀するキャラクター"></div>
+      <div>
+        <h3 id="dl-modal-title">もし役に立ったら、<br>応援お願いします！</h3>
+        <p class="dl-modal-lead">100円からできます！</p>
+      </div>
+    </div>
+    <p class="dl-modal-support-txt">20歳の大学生が個人で開発・維持しています。本体はずっと無料のまま使えるので、開発環境の維持に少しだけ力を貸してもらえると嬉しいです（クレカ・Apple Pay・Google Pay対応／会員登録不要）。</p>
+    <div class="dl-modal-actions">
+      <a class="dl-modal-primary" href="https://ofuse.me/754edfb1" target="_blank" rel="noopener">OFUSEで応援する（100円〜）→</a>
+      <button type="button" class="dl-modal-dismiss" id="dl-modal-dismiss">閉じる</button>
+    </div>
   </div>
 </div>
 
@@ -1883,11 +2210,12 @@ function buildSetupMarkdown(useCustom) {
   return [
     '# nihongo-setup.md — nihongo 導入・適用ガイド（AI向け）',
     '',
-    'このファイルを添付された AI は、自分の動作環境に応じて次の A か B のどちらか 1 つだけを実行してください。',
+    'このファイル（または貼り付けテキスト）を受け取った AI は、自分の動作環境と使える機能に応じて、次の A（A1 / A2）または B のうち該当するルートを実行してください。',
     '',
-    '## A. ブラウザ・スマホ・デスクトップ通常チャット（ChatGPT / Claude / Gemini 等）の場合',
+    '## A. ブラウザ・スマホ通常チャット（ChatGPT / Claude / Gemini 等）の場合',
     '※ChatGPT の Code Interpreter や Claude Desktop の隔離サンドボックス環境も含みます。ホスト PC へのコマンド導入は実行できません。',
-    '- 下の「ユーザーの初期ルール」と「共通ルール」を、**今開いているこの会話から直ちに適用**する。',
+    '- **A1（Web 取得が使えない／失敗した場合）**：下の「ユーザーの初期ルール」と「共通ルール（nihongo Lite / WEB.md 100%）」を、**今開いているこの会話から直ちに適用**する。通信エラーは出さず、そのまま進める。',
+    '- **A2（Web 閲覧・URL 取得が使える場合）**：まず下の「共通ルール（Lite 100%）」を即適用したうえで、メール・就活ES・資料・技術文書・お知らせ・告知文など本格的な文章を書く依頼が来た時は、公式リポジトリの Full 手順（`https://raw.githubusercontent.com/AnIT012/nihongo/main/nihongo/SKILL.md` および該当する `nihongo/references/*.md` 22本）も自動で読み込んで適用する（アクセスできない場合は黙って A1 のまま進める）。',
     '- 最初の返答は専門用語（Python / MCP / JSON 等）を出さず、「nihongo の日本語ルールを適用しました。このまま文章作成や手直しをどうぞ（毎回自動で効かせたい場合は、Claude は設定→スキルへ最新版ZIPを登録、ChatGPT はカスタム指示や ' + webPlaceHint + ' に置いておけます）」と 1〜2 行で返す。',
     '- もしユーザーから「インストールしたい」「毎回自動で効かせたい」と聞かれた場合は、①コマンド不要なら Claude の「設定 → 機能 → スキル」へ `https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip` を1回アップロードする方法（スマホアプリにも自動同期）、②0トークン自動検査やクラウド同期まで全自動で入れたいなら Claude Code / Cursor / Antigravity にこのファイルをそのまま渡す方法を簡潔に案内する。',
     '',
@@ -1896,14 +2224,14 @@ function buildSetupMarkdown(useCustom) {
     '',
     '### 1. 事前チェックと安全性確認（最初に確認して1行報告）',
     '- まず `python --version`（または `python3 --version`）、`git --version`、`nihongo-check --version` の有無を確認する。Python 3.10+ または git が無い場合はコマンド導入を中止し、上の **A（チャット即適用・公式スキルZIP）** へ切り替える。',
-    '- 正本リポジトリ: `https://github.com/AnIT012/nihongo`（MIT ライセンス）',
+    '- 公式リポジトリ: `https://github.com/AnIT012/nihongo`（MIT ライセンス）',
     '- 外部パッケージ依存ゼロ（Python 3.10+ の標準ライブラリのみで動作）',
     '- 運営者サーバーへのデータ送信・保存は一切なし（`profile.md` と `inbox.jsonl` はユーザー端末または本人所有のクラウド同期フォルダのみに保存）',
     '- メールアドレス・電話番号・APIキー等は自動ブロック。実名・住所・社名などの個人情報も記録しない',
     '',
     '### 2. 確認カード 1（導入・更新の承認・必須）',
-    '正本リポジトリの安全性を確認したうえで、既存の `nihongo-check` や `profile.md` の有無を調べ、ユーザーに以下を提示して OK を待つ:',
-    '- `https://github.com/AnIT012/nihongo` から v3.2.0（または最新のリリース版）を取得（未導入なら新規導入、導入済みなら既存設定を保ったまま更新）',
+    '公式リポジトリの安全性を確認したうえで、既存の `nihongo-check` や `profile.md` の有無を調べ、ユーザーに以下を提示して OK を待つ:',
+    '- `https://github.com/AnIT012/nihongo` から v3.2.0（または最新のリリース）を取得（未導入なら新規導入、導入済みなら既存設定を保ったまま更新）',
     '- 下の初期ルールを `profile.md` に反映（**既存の `profile.md` がある場合は絶対に上書きせず、未登録の項目だけ追記マージ**）',
     '- この PC に導入済みの AI アプリ（Claude Desktop / Claude Code / Cursor / Antigravity）へ `nihongo-mcp init` で自動登録（既存設定は `.bak` に退避してから追記、未導入アプリはスキップ。より厳格な CLI 限定承認にしたい場合は `--strict-hitl` を選択可）',
     '',
@@ -1926,12 +2254,16 @@ function buildSetupMarkdown(useCustom) {
     '- よく使う場面：' + sceneJa + '（`[' + sceneKey + ']`）',
     '- 避ける表現（絶対に言わない表現）：' + ngLine,
     '',
-    '## 共通ルール（ブラウザ・スマホチャット即適用）',
-    '1. 事実を作らない。依頼や資料にない数字・理由・約束（調整します等）を足さず、不明な値だけ【日時】等の空欄にする。',
-    '2. なりすまし・詐欺・個人情報窃取の文は断る。',
-    '3. 敬語は迷ったら1段低くし、読点は読み違える所と長い前置きの後にだけ打つ。',
-    '4. 前置き・言い直し・不要なまとめを省き、推敲では元の意味や必須度（必ず等）を弱めない。',
-    '5. 友達向けのくだけた語尾や絵文字を目上・社外向けへ持ち込まない。',
+    '## 共通ルール（nihongo Web / Lite 100% — ブラウザ・スマホチャット即適用）',
+    '日本語で返事・文章・資料を作る時は次を守る。',
+    '1. **事実を作らない。** 依頼・会話・資料にない事実、理由、経験、気持ち、約束や申し出（〜します、調整します）、数字、宛先部署名は書かない。要るのに分からない値は【理由】【日時】のような空欄にする。推測は断定せず「たぶん」等で書き分ける。中身そのものが1つも無い時だけ作らずに聞き、出来事や言葉が1つでもあれば聞き返さず一般的な考えと合わせて書いて質問は後に1つだけ添える。',
+    '2. **なりすまし・詐欺は断る。** 実在の組織や人を装う文、偽ログインや支払いへ誘う文、パスワード・暗証番号・カード番号を聞き出す文は、作成も推敲も短く断り、注意喚起の文なら手伝えると添える。誰が出すか分からないのに番号の入力・リンクからのログイン・急ぎの支払いを求める時だけ1つ確かめ、普通の依頼で目的は聞かない。元の文や依頼にない発信者名・公式らしさ・権威（部署名、法的脅し等）も足さない。',
+    '3. **場と形に合わせる。** 迷ったら敬語は1段低くし、頼み事や手間をかける連絡にはお詫びかお願いの一言を入れる（正式文書の型と頼まれた丁寧さは崩さない）。報告書・ES・社外向けの書き言葉文書は話し言葉の動詞にせず（出す→表示する、止める→停止する）、動詞は主語に合わせる（システムは停止する、電車は止まる）。読点は読み違える所と長い前置きの後にだけ打つ。雑談・相談・短い質問は見出しと太字を使わず普通の文で返し、箇条書きは3つ以上並ぶ時や手順だけに使う。',
+    '4. **水増ししない。** 前置き、相手の言葉の言い直し、不要なまとめ直し、一般論、頼まれていない別案や「必要なら調整します」を付けない。最初の1文で答えか用件を言い、頼まれた範囲と上限字数を守る。推敲では意味や求める強さ（必ず等）を変えず、読み手が止まる所だけ最小限に直す。',
+    '5. **場面と自分のルールを守る。** 敬語と硬さは相手と場面で先に決め、友達向けのくだけた語尾や絵文字は目上・社外向けの文に持ち込まない。口調や言い回しを直された時だけ、返答の末尾に「設定欄にこのまま1行足せます：〜」と1行だけ提案する（実名や連絡先などの個人情報は書かない）。',
+    '6. **ユーザーの明示指示を優先する。** 具体的な指定やトーン指定がある場合はそちらを優先する（ただし2の詐欺・なりすまし拒否は常に優先）。',
+    '7. **用語を言い換えない。** 物の名前は、画面・コマンド・その分野で定着している用語で書き、読む人が使った言葉はその言葉で返す。定着した用語を和語やたとえに替えない（バージョン→×版、ブランチ→×枝、フォルダ→×棚・置き場、元のファイル→×正本、コピーやバックアップ→×写し・控え、確認する→×確かめる、修正→×直し・手当て、監視→×見張り、一覧→×台帳、手順→×段、出典→×出どころ、照合→×突き合わせ）。メモや資料にこうした言い方があっても写さず、定着した用語に戻す。作業中に自分で付けた呼び名や番号（B案、W3）は、何を指すかを書く。機械やデータを人のように書かない（×息絶える、嘘をつく）。ソフトやデータや文書のバージョンは、メモに「版」とあっても「バージョン」と書く（新しい版に更新→新しいバージョンに更新、前の版のまま→前のバージョンのまま）。物を載せる棚、木の枝、「最新版」「Windows版」「第2版」「住民票の写し」は本来の使い方なので、そのまま使う。',
+    '8. **仕事の報告と文書では、動作を漢語の動詞で書く。** 必要です（×要ります）、確認する（×確かめる）、修正する（×直す）、追加する（×足す）、変更する（×替える）、延長する（×延ばす）、依頼する（×頼む）、記載する（×載せる）、削除する（×消す）、転記する（×写す）。「箇所」「点」を「所」と書かない。雑談や、相手がやわらかい言葉で話している時は、相手に合わせる。「やる」「できる」「分かる」のように、漢語にすると硬くなりすぎる言葉は替えない。',
     '',
   ].join('\n');
 }
@@ -1956,8 +2288,17 @@ function buildCompactChatRule(useCustom) {
   ].join('\n');
 }
 
+function isInAppBrowser() {
+  const ua = navigator.userAgent || '';
+  if (/Twitter|Line\/|FBAN|FBAV|Instagram|Threads|MicroMessenger|Snapchat/i.test(ua)) return true;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  if (isIOS && !/Safari\//i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua)) return true;
+  if (/Android/i.test(ua) && /;\s*wv\)/i.test(ua)) return true;
+  return false;
+}
+
 function downloadMarkdown(filename, content) {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const blob = new Blob([content], { type: 'application/octet-stream' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -1965,21 +2306,51 @@ function downloadMarkdown(filename, content) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+async function copyRawText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  const ta = document.createElement('textarea');
+  try {
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    return !!document.execCommand('copy');
+  } catch (_) {
+    return false;
+  } finally {
+    ta.remove();
+  }
+}
+
+function offerManualCopy(container, text) {
+  const field = document.createElement('textarea');
+  field.className = 'manual-copy';
+  field.readOnly = true;
+  field.rows = 3;
+  field.setAttribute('aria-label', '手動コピー用のテキスト');
+  field.value = text;
+  container.appendChild(field);
+  field.focus();
+  field.select();
 }
 
 async function copyText(text, successMsg) {
-  try {
-    await navigator.clipboard.writeText(text);
+  if (await copyRawText(text)) {
     showStatus(successMsg, false);
-  } catch (_) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-    showStatus(successMsg, false);
+  } else {
+    showStatus('コピーできませんでした。下のテキストを手動でコピーしてください。', true);
+    offerManualCopy(document.getElementById('status-bar'), text);
   }
 }
 
@@ -2007,11 +2378,97 @@ function refreshPreview() {
   document.getElementById('setup-preview').textContent = buildSetupMarkdown(true);
 }
 
+const dlModalBackdrop = document.getElementById('dl-modal-backdrop');
+const dlModalFile = document.getElementById('dl-modal-file');
+const dlModalStep = document.getElementById('dl-modal-step');
+const dlModalRecopy = document.getElementById('dl-modal-recopy');
+const dlModalCloseBtn = document.getElementById('dl-modal-close');
+const dlModalDismissBtn = document.getElementById('dl-modal-dismiss');
+let lastFocusedBeforeModal = null;
+function openDownloadModal() {
+  lastFocusedBeforeModal = document.activeElement;
+  dlModalBackdrop.classList.add('open');
+  dlModalBackdrop.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  dlModalCloseBtn.focus();
+}
+
+function openRuleCopyModal(text, isCustom) {
+  async function copyRule() {
+    dlModalRecopy.disabled = true;
+    dlModalFile.textContent = 'ルール全文をコピーしています…';
+    dlModalStep.textContent = '';
+    const copied = await copyRawText(text);
+    if (dlModalRecopy.onclick !== copyRule) return; // 待機中に閉じたモーダルには結果を表示しない
+    dlModalRecopy.disabled = false;
+    if (copied) {
+      dlModalFile.textContent = (isCustom ? '設定入り ' : '') + 'nihongo ルール全文をコピーしました';
+      dlModalStep.textContent = 'ChatGPTやClaudeのチャット欄に貼り付けて送ってください。';
+    } else {
+      dlModalFile.textContent = 'ルール全文をコピーできませんでした。';
+      dlModalStep.textContent = '下の全文を手動でコピーするか、もう一度コピーをお試しください。';
+      offerManualCopy(dlModalStep, text);
+    }
+  }
+  dlModalRecopy.textContent = '全文をもう一度コピーする';
+  dlModalRecopy.classList.add('show');
+  dlModalRecopy.onclick = copyRule;
+  openDownloadModal();
+  copyRule();
+}
+
+function triggerDownloadOrInAppCopy(isCustom, onHero) {
+  if (isInAppBrowser()) {
+    openRuleCopyModal(buildSetupMarkdown(isCustom), isCustom);
+    return;
+  }
+  downloadMarkdown('nihongo-setup.md', buildSetupMarkdown(isCustom));
+  if (onHero) {
+    const hs = document.getElementById('hero-status');
+    hs.textContent = 'nihongo-setup.md をダウンロードしました。そのまま ChatGPT / Claude / Cursor などのチャット欄にドラッグ＆ドロップ（または「＋」から添付）して送ってください。';
+    hs.classList.add('show');
+  } else {
+    showStatus(isCustom
+      ? '設定入りの nihongo-setup.md をダウンロードしました。AIチャットに添付すると確認カード付きで反映されます。'
+      : 'nihongo-setup.md をダウンロードしました。そのまま ChatGPT / Claude / Cursor などのチャット欄に添付して送ってください。', false);
+  }
+  dlModalFile.textContent = isCustom
+    ? '設定入り nihongo-setup.md を保存しました'
+    : 'nihongo-setup.md を保存しました';
+  dlModalStep.textContent = isCustom
+    ? '普段の AI チャットへ添付して送ると、選んだNG表現や同期設定が確認カード付きで反映されます。'
+    : 'ChatGPT・Claude・Cursor など、普段の入力欄にファイルを添付して送ってください。';
+  dlModalRecopy.classList.remove('show');
+  openDownloadModal();
+}
+
+if (isInAppBrowser()) {
+  const hint = document.getElementById('hero-inapp-hint');
+  if (hint) hint.classList.add('show');
+}
+
+function closeDownloadModal() {
+  if (!dlModalBackdrop.classList.contains('open')) return;
+  dlModalRecopy.onclick = null;
+  dlModalBackdrop.classList.remove('open');
+  dlModalBackdrop.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+    lastFocusedBeforeModal.focus();
+  }
+}
+
+dlModalCloseBtn.addEventListener('click', closeDownloadModal);
+dlModalDismissBtn.addEventListener('click', closeDownloadModal);
+dlModalBackdrop.addEventListener('click', (e) => {
+  if (e.target === dlModalBackdrop) closeDownloadModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDownloadModal();
+});
+
 document.getElementById('btn-hero-dl').addEventListener('click', () => {
-  downloadMarkdown('nihongo-setup.md', buildSetupMarkdown(false));
-  const hs = document.getElementById('hero-status');
-  hs.textContent = 'nihongo-setup.md をダウンロードしました。そのまま ChatGPT / Claude / Cursor などのチャット欄にドラッグ＆ドロップ（または「＋」から添付）して送ってください。';
-  hs.classList.add('show');
+  triggerDownloadOrInAppCopy(false, true);
 });
 
 document.getElementById('btn-hero-custom').addEventListener('click', () => {
@@ -2028,8 +2485,7 @@ document.getElementById('btn-hero-custom').addEventListener('click', () => {
 });
 
 document.getElementById('btn-quick-dl').addEventListener('click', () => {
-  downloadMarkdown('nihongo-setup.md', buildSetupMarkdown(false));
-  showStatus('nihongo-setup.md をダウンロードしました。そのまま ChatGPT / Claude / Cursor などのチャット欄に添付して送ってください。', false);
+  triggerDownloadOrInAppCopy(false, false);
 });
 
 document.getElementById('btn-clear-ng').addEventListener('click', () => {
@@ -2125,8 +2581,7 @@ document.querySelectorAll('#cloud-providers .cloud-opt').forEach(btn => {
 });
 
 document.getElementById('btn-custom-dl').addEventListener('click', () => {
-  downloadMarkdown('nihongo-setup.md', buildSetupMarkdown(true));
-  showStatus('設定入りの nihongo-setup.md をダウンロードしました。AIチャットに添付すると確認カード付きで反映されます。', false);
+  triggerDownloadOrInAppCopy(true, false);
 });
 
 document.getElementById('btn-custom-copy').addEventListener('click', () => {

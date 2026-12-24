@@ -48,6 +48,54 @@ class RedactedInsertionTests(unittest.TestCase):
         actual, _ = revert(source, draft, REQUEST)
         self.assertEqual(actual, "連絡先は［非公開］で、締め切りは15時です。")
 
+    def test_mask_preserves_only_the_contact_edit(self):
+        for original_tail, draft_tail in (
+            ("で、締め切りは金曜です。", "です。"),
+            ("で、担当は佐藤さんです。", "で、担当は鈴木さんです。"),
+            ("で、上限は20MiBです。", "で、上限は20GiBです。"),
+        ):
+            with self.subTest(original_tail=original_tail):
+                source = "電話番号は03-0000-0000" + original_tail
+                draft = "電話番号は［非公開］" + draft_tail
+                actual, log = revert(source, draft, "電話番号を伏せてください。")
+                self.assertEqual(actual, "電話番号は［非公開］" + original_tail)
+                self.assertNotIn("03-0000-0000", log)
+
+    def test_named_replacement_and_mask_are_both_preserved(self):
+        source = "電話番号は03-0000-0000で、担当は佐藤さんです。"
+        draft = "電話番号は非公開で、担当は鈴木さんです。"
+        actual, _ = revert(source, draft, "電話番号を伏せ、担当を鈴木さんに変更してください。")
+        self.assertEqual(actual, draft)
+
+    def test_pseudonym_and_contact_mask_survive_another_repair(self):
+        source = "電話番号は03-0000-0000で、担当は佐藤さん、上限は20MiBです。"
+        draft = "電話番号は非公開で、担当は山田さん、上限は20GiBです。"
+        actual, log = revert(source, draft, "電話番号を伏せてください。担当者名を仮名にしてください。")
+        self.assertEqual(actual, draft.replace("20GiB", "20MiB"))
+        self.assertNotIn("佐藤", log)
+        self.assertNotIn("03-0000-0000", log)
+
+    def test_contact_and_name_masked_together(self):
+        source = "電話番号は03-0000-0000で、担当は佐藤さんです。"
+        draft = "電話番号は［非公開］で、担当は［非公開］です。"
+        actual, log = revert(source, draft, "電話番号と担当者名を伏せてください。")
+        self.assertEqual(actual, draft)
+        self.assertNotIn("03-0000-0000", log)
+
+    def test_pseudonym_without_a_specified_replacement(self):
+        for request in ("匿名化してください。", "仮名を使用してください。", "登場人物を仮名にしてください。",
+                        "担当者の名前を仮名にしてください。", "個人名は仮名にしてください。"):
+            with self.subTest(request=request):
+                draft = "担当は山田さんです。"
+                actual, log = revert("担当は佐藤さんです。", draft, request)
+                self.assertEqual(actual, draft)
+                self.assertNotIn("佐藤", log)
+
+    def test_deleted_contact_in_merged_sentence_is_not_restored(self):
+        source = "締め切りは15時です。電話番号は03-0000-0000です。"
+        actual, _ = revert(source, "締め切りは16時です。", "電話番号を削除してください。")
+        self.assertNotIn("03-0000-0000", actual)
+
     def test_repeat_does_not_reinsert_email(self):
         first, _ = revert(SOURCE, MASKED, REQUEST)
         second, _ = revert(SOURCE, first, REQUEST)
