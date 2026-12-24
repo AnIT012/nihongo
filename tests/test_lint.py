@@ -142,6 +142,18 @@ class LintTest(unittest.TestCase):
             self.assertTrue(write("paper.tex"))
             self.assertIsNone(write("main.py"))
 
+    def test_hook_checks_codex_apply_patch(self):
+        with tempfile.TemporaryDirectory() as d, unittest.mock.patch.object(tempfile, "gettempdir", return_value=d):
+            def run(patch):
+                return lint.run_hook(json.dumps(dict(hook_event_name="PreToolUse", session_id="c", tool_name="apply_patch", tool_input={"command": f"*** Begin Patch\n{patch}\n*** End Patch"})))
+            bad = "設定を修正しました。正本は棚にあります。"
+            self.assertEqual(run(f"*** Add File: a.md\n+{bad}")["hookSpecificOutput"]["permissionDecision"], "deny")
+            self.assertIsNone(run("*** Add File: a.md\n+設定を修正しました。元のファイルはフォルダにあります。"))
+            self.assertIsNone(run(f"*** Add File: a.py\n+# {bad}"))  # コードは対象にしない
+            self.assertIsNone(run(f"*** Update File: b.md\n@@\n-{bad}\n+設定を修正しました。"))  # 消す行は対象にしない
+            both = run(f"*** Update File: a.py\n@@\n+x = 1\n*** Update File: c.md\n@@\n+{bad}")
+            self.assertEqual(both["hookSpecificOutput"]["permissionDecision"], "deny")
+
     def test_hook_remembers_kept_words(self):
         with tempfile.TemporaryDirectory() as d, unittest.mock.patch.object(tempfile, "gettempdir", return_value=d):
             def write(text):

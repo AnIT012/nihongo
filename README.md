@@ -3,7 +3,7 @@
 # nihongo
 
 [![公式サイト](https://img.shields.io/badge/site-anit012.github.io-111111?style=flat-square)](https://anit012.github.io/nihongo/)
-[![v3.2.0](https://img.shields.io/badge/-v3.2.0-D7261E?style=flat-square)](CHANGELOG.md)
+[![v3.2.1](https://img.shields.io/badge/-v3.2.1-D7261E?style=flat-square)](CHANGELOG.md)
 [![stars](https://img.shields.io/github/stars/AnIT012/nihongo?style=flat-square&labelColor=111111&color=D7261E)](https://github.com/AnIT012/nihongo/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-D7261E?style=flat-square&labelColor=111111&color=D7261E)](LICENSE)
 [![works with](https://img.shields.io/badge/works_with-Claude_%7C_Antigravity_%7C_Codex_%7C_Cursor_%7C_ChatGPT_%7C_Muse_%7C_Hermes-D7261E?style=flat-square&labelColor=111111&color=D7261E)](#インストール)
@@ -180,10 +180,10 @@ echo '@~/.claude/skills/nihongo/ALWAYS.md' >> ~/.claude/CLAUDE.md
 <details>
 <summary><b>Antigravity</b></summary>
 
-[最新のリリース](https://github.com/AnIT012/nihongo/releases/latest)から `nihongo-v3.2.0.zip` を落として展開するか、このリポジトリの `nihongo/` フォルダを `~/.gemini/config/skills/nihongo/` に配置します。
+[最新のリリース](https://github.com/AnIT012/nihongo/releases/latest)から `nihongo-v3.2.1.zip` を落として展開するか、このリポジトリの `nihongo/` フォルダを `~/.gemini/config/skills/nihongo/` に配置します。
 
 ```bash
-git clone --depth 1 --branch v3.2.0 https://github.com/AnIT012/nihongo.git /tmp/nihongo-src
+git clone --depth 1 --branch v3.2.1 https://github.com/AnIT012/nihongo.git /tmp/nihongo-src
 mkdir -p ~/.gemini/config/skills
 cp -r /tmp/nihongo-src/nihongo ~/.gemini/config/skills/nihongo
 ```
@@ -224,7 +224,7 @@ npx skills add AnIT012/nihongo -g
 <details>
 <summary><b>Hermes Agent</b></summary>
 
-Hermes Agent でも、Lite（`ALWAYS.md`）を毎セッション読み込みつつ Full（`SKILL.md` と `references/`）を必要な時だけ使う二段構えと、`cli.py diff`（または `nihongo-check diff`）による意味ズレ検出が動くとの報告をいただきました。`nihongo/` フォルダをスキル配置先へ置き、毎セッション読み込む指示欄に `ALWAYS.md` を入れて使えます。
+Hermes Agent でも、Lite（`ALWAYS.md`）を毎セッション読み込みつつ Full（`SKILL.md` と `references/`）を必要な時だけ使う構成と、`cli.py diff`（または `nihongo-check diff`）による意味ズレ検出が動くとの報告をいただきました。`nihongo/` フォルダをスキル配置先へ置き、毎セッション読み込む指示欄に `ALWAYS.md` を入れて使えます。
 
 </details>
 
@@ -232,17 +232,17 @@ Hermes Agent でも、Lite（`ALWAYS.md`）を毎セッション読み込みつ�
 <summary><b>Claude / ChatGPT アプリ（コマンド不要）</b></summary>
 
 - **いちばん簡単（Web版）**：[nihongo/WEB.md](nihongo/WEB.md) を開いて右上のコピーボタンを押し、ChatGPT の「設定 → パーソナライズ → カスタム指示」または Claude の「設定 → プロフィール → 応答の好み」に貼って保存します（無料プランでも使えます）。
-- **メール・資料・ES まで本格的に使う（Full）**：[最新のスキル用ZIP（nihongo.zip）](https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip)（または[最新リリースページ](https://github.com/AnIT012/nihongo/releases/latest)の `nihongo-v3.2.0.zip`）をダウンロードします。
+- **メール・資料・ES まで本格的に使う（Full）**：[最新のスキル用ZIP（nihongo.zip）](https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip)（または[最新リリースページ](https://github.com/AnIT012/nihongo/releases/latest)の `nihongo-v3.2.1.zip`）をダウンロードします。
   - **Claude（Web / デスクトップアプリ）**：設定のスキル画面から `nihongo.zip` をそのままアップロード（または解凍してプロジェクトのナレッジに追加）するとスマホアプリにも自動同期されます。
   - **ChatGPT**：My GPTs のナレッジに解凍したファイルを追加します（Skills 画面が使える環境では `nihongo.zip` をそのままアップロードできます）。
-- ※GitHub トップの緑色の「Code → Download ZIP」はフォルダ構造が1段深いため、そのままではアップロードできません。必ず上の最新リリースにある `nihongo.zip`（または `nihongo-v3.2.0.zip`）を使ってください。
+- ※GitHub トップの緑色の「Code → Download ZIP」はフォルダ構造が1段深いため、そのままではアップロードできません。必ず上の最新リリースにある `nihongo.zip`（または `nihongo-v3.2.1.zip`）を使ってください。
 - Web / スマホ版で自分の書き方を1行ずつ育てたい時は、言い回しを直したあとに「設定欄にそのまま足せる1行を作って」と頼めば、ファイル保存や MCP なしでもカスタム指示に1行足すだけで育てられます。
 
 </details>
 
 ### 使い方と更新
 
-メールや資料を書く時はFullが自動で使われます。ほかの場面では「nihongoで直して」と頼むか、Claude Codeなら `/nihongo` と送ってください。更新は公式サイトの `nihongo-setup.md` を再度渡す（既存の `profile.md` は上書きせず保持）か、スキルは `npx skills update nihongo -g`、CLI・MCP は `pip install --upgrade "git+https://github.com/AnIT012/nihongo.git@v3.2.0"` で行えます。
+メールや資料を書く時はFullが自動で使われます。ほかの場面では「nihongoで直して」と頼むか、Claude Codeなら `/nihongo` と送ってください。更新は公式サイトの `nihongo-setup.md` を再度渡す（既存の `profile.md` は上書きせず保持）か、スキルは `npx skills update nihongo -g`、CLI・MCP は `pip install --upgrade "git+https://github.com/AnIT012/nihongo.git@v3.2.1"` で行えます。
 
 ### 会話の途中から使う
 
@@ -254,7 +254,7 @@ Hermes Agent でも、Lite（`ALWAYS.md`）を毎セッション読み込みつ�
 Python 3.10+ の標準ライブラリだけで動き、追加の依存パッケージは要りません。
 
 ```bash
-pip install "git+https://github.com/AnIT012/nihongo.git@v3.2.0"
+pip install "git+https://github.com/AnIT012/nihongo.git@v3.2.1"
 ```
 
 pip で入れると `nihongo-check` コマンド（`nihongo_check` 名前空間）が使えるようになります。インストールせずに直接実行したい場合は、スキル内の `nihongo/scripts/cli.py` を Python（Windows は `python`、macOS/Linux は `python3`）でそのまま動かせます。
@@ -270,7 +270,8 @@ pip で入れると `nihongo-check` コマンド（`nihongo_check` 名前空間�
 
 - **Claude Code Hook**：[examples/hooks/claude-code-hook.json](examples/hooks/claude-code-hook.json) — `PostToolUse`（`Edit|Write`）で0トークン実行し、意味のズレ候補があれば終了コード `2` で通知します。
 - **Claude Code Hook（AIの言葉の検査）**：[examples/hooks/claude-code-lint-hook.json](examples/hooks/claude-code-lint-hook.json) — `.md`・`.txt`・`.tex` を保存する前（`PreToolUse`）と返事の終わり（`Stop`）に `nihongo-check lint --hook` を0トークンで実行し、「正本」「版」「確かめ」のような言葉があれば止めて、同じ Claude に書き直させます。
-- **GitHub Actions**：[examples/hooks/github-actions-docs-check.yml](examples/hooks/github-actions-docs-check.yml) — PR で変更した Markdown ファイルに意図しない意味のズレがないか自動で確かめます。
+- **Codex Hook（AIの言葉の検査）**：[examples/hooks/codex-lint-hook.json](examples/hooks/codex-lint-hook.json) — 中身を `~/.codex/hooks.json` に保存すると、Claude Code と同じ検査が動きます。初回は Codex でフックの内容を確認し、許可してください。
+- **GitHub Actions**：[examples/hooks/github-actions-docs-check.yml](examples/hooks/github-actions-docs-check.yml) — PR で変更した Markdown ファイルに意図しない意味のズレがないか自動で確認します。
 
 ### Personal を育てる HITL 受信箱（`inbox`）と MCP 連携（`nihongo-mcp`）
 
@@ -301,7 +302,7 @@ v2.2.0 時点の基準結果です（v3系での再計測は未実施）。推�
 | 自然さ | 2回の審査とも、別のスキルが勝ち越し |
 | 10題を書いた時に増えたトークン | Fullは約1.9万、別のスキルは約4.1万 |
 
-判定したのは作者か同じ会社のAIなので、数字は目安として見てください。版ごとの結果と課題の原文は [evaluations/](evaluations/) にあります。
+判定したのは作者か同じ会社のAIなので、数字は目安として見てください。バージョンごとの結果と課題の原文は [evaluations/](evaluations/) にあります。
 
 ## 変更履歴
 

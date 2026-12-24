@@ -11,13 +11,13 @@
 ユーザー自身の PC のファイルシステムとシェルへ直接アクセスできる環境でのみ実行してください。**勝手に実行せず**、必ず次の順序と 2 回の承認を守ってください。
 
 ### 1. 安全性チェック（最初に確認して1行報告）
-- 正本リポジトリ: `https://github.com/AnIT012/nihongo`（MIT ライセンス）
+- 公式リポジトリ: `https://github.com/AnIT012/nihongo`（MIT ライセンス）
 - 外部パッケージ依存ゼロ（Python 3.10+ の標準ライブラリのみで動作）
 - 運営者サーバーへのデータ送信・保存は一切なし（`profile.md` と `inbox.jsonl` はユーザー端末または本人所有の Google Drive のみに保存）
 - 実名・住所・メールアドレス・電話番号・APIキーなどの個人情報は記録しない
 
 ### 2. 確認カード 1（導入・更新の承認・必須）
-正本リポジトリの安全性を確認したうえで、既存の `nihongo` や `profile.md` の有無を調べ、ユーザーに以下を提示して OK を待つ:
+公式リポジトリの安全性を確認したうえで、既存の `nihongo` や `profile.md` の有無を調べ、ユーザーに以下を提示して OK を待つ:
 - `https://github.com/AnIT012/nihongo` から最新版を取得（未導入なら新規導入、導入済みなら既存設定を保ったまま最新版へ更新）
 - 下の初期ルールを `profile.md` に反映（**既存の `profile.md` がある場合は絶対に上書きせず、未登録の項目だけ追記マージ**）
 - この PC に入っている AI（Claude Desktop / Claude Code / Cursor / Antigravity）へ `nihongo-mcp init` で自動登録（既存設定は `.bak` に退避してから追記）
@@ -29,7 +29,7 @@
 - C: 今開いている作業フォルダ専用にする（`nihongo-check profile init --project` で `./.nihongo/profile.md` を作成）
 
 ### 4. 承認後の実行コマンド（AI が代行）
-- CLI・MCP 導入: `pip install "git+https://github.com/AnIT012/nihongo.git@v3.2.0"`
+- CLI・MCP 導入: `pip install "git+https://github.com/AnIT012/nihongo.git@v3.2.1"`
 - スキル導入（対応環境）: `npx skills add AnIT012/nihongo -g`（またはリポジトリの `nihongo/` フォルダをスキル配置先へコピー）
 - AI アプリ自動登録: `nihongo-mcp init --target all`（同期フォルダ選択時は `--home "<同期フォルダ>/nihongo"` を付与）
 - 初期ルール反映: 既存 `profile.md` があれば上書きせず未登録の表現だけ追記マージ（新規は `nihongo-check profile init`）

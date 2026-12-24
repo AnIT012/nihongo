@@ -391,7 +391,23 @@ def _judge(text: str, path: str | None, again: bool, remember: bool, doc: bool =
     return "\n".join(parts).replace("（nihongo-check）\n", "（nihongo-check）", 1)
 
 
+def _patch_text(patch: str) -> tuple[str, str]:
+    """Codex の apply_patch から、文書に追加する行とファイル名を取り出す。"""
+    path, paths, lines = "", [], []
+    for line in patch.splitlines():
+        head = re.match(r"\*\*\* (Add File|Update File|Delete File|Move to): (.+)", line)
+        if head:
+            path = head[2].strip()
+        elif line.startswith("+") and path.lower().endswith(_DOC_EXT):
+            lines.append(line[1:])
+            if path not in paths:
+                paths.append(path)
+    return "\n".join(lines), "|".join(paths)
+
+
 def _tool_text(name: str, data: dict) -> tuple[str, str]:
+    if name == "apply_patch":
+        return _patch_text(str(data.get("command") or ""))
     target = str(data.get("file_path") or "")
     if name in ("Write", "Edit"):
         if not target.lower().endswith(_DOC_EXT):
