@@ -159,7 +159,10 @@ class LintTest(unittest.TestCase):
             os.unlink(folder)
             os.mkdir(folder)
             os.chmod(folder, 0o777)
-            self.assertIsNone(lint._state_path("a"))
+            if hasattr(os, "getuid"):
+                self.assertIsNone(lint._state_path("a"))
+            else:  # Windows にはこの権限が無く、一時フォルダは最初から利用者ごとに分かれている
+                self.assertIsNotNone(lint._state_path("a"))
 
     def test_cli_orig(self):
         with tempfile.TemporaryDirectory() as d:
