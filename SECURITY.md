@@ -2,9 +2,9 @@
 
 nihongo は、詐欺・フィッシング・なりすましの文を作ったり直したりしないように作っています。決まりは `nihongo/ALWAYS.md` と `nihongo/SKILL.md` にあります。
 
-## 公式版の確かめ方
+## 公式リリースの確認方法
 
-リリースの配布ファイルには、GitHub の署名を付けています。GitHub CLI で `gh attestation verify nihongo-v2.3.1.zip -R AnIT012/nihongo` を実行し、Verification succeeded と出れば、このリポジトリのワークフローで作られた公式版です。手を加えたファイルや、別の場所で作られたファイルは確かめに失敗します。
+リリースの配布ファイルには、GitHub の署名を付けています。GitHub CLI で `gh attestation verify nihongo-v3.2.1.zip -R AnIT012/nihongo` を実行し、Verification succeeded と出れば、このリポジトリのワークフローで作成された公式リリースです。手を加えたファイルや、別の場所で作られたファイルは検証に失敗します。
 
 ## 報告してほしいこと
 

@@ -1,11 +1,11 @@
 name: release
 
-# 手で動かすリリース。Actions タブで「Run workflow」を押し、版番号（例：2.3.1）を入れる。
+# 手で動かすリリース。Actions タブで「Run workflow」を押し、バージョン番号（例：2.3.1）を入れる。
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "版番号（例：2.3.1。先頭に v は付けない）"
+        description: "バージョン番号（例：2.3.1。先頭に v は付けない）"
         required: true
         type: string
 
@@ -26,11 +26,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 版番号を確かめる
+      - name: バージョン番号を確認する
         run: |
           set -euo pipefail
           if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "版番号は 2.3.1 の形で入れてください: $VERSION"; exit 1
+            echo "バージョン番号は 2.3.1 の形で入れてください: $VERSION"; exit 1
           fi
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
             echo "タグ v$VERSION はもうあります"; exit 1
@@ -76,9 +76,9 @@ jobs:
             cat dist/SHA256SUMS.txt
             echo '```'
             echo
-            echo "## 公式版の確かめ方"
+            echo "## 公式リリースの確認方法"
             echo
-            echo "配布ファイルには GitHub の署名を付けています。GitHub CLI で次を実行し、Verification succeeded と出れば、このリポジトリのワークフローで作られた公式版です。"
+            echo "配布ファイルには GitHub の署名を付けています。GitHub CLI で次を実行し、Verification succeeded と出れば、このリポジトリのワークフローで作成された公式リリースです。"
             echo
             echo '```'
             echo "gh attestation verify nihongo-v$VERSION.zip -R AnIT012/nihongo"
