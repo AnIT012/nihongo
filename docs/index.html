@@ -1585,7 +1585,7 @@ footer code b { color: var(--ink); }
       <p class="inapp-hint" id="hero-inapp-hint">※Xなどのアプリ内ブラウザでは、ボタンからAIチャット用の全文をコピーできます（ファイル保存はSafari / Chromeで開いてください）。</p>
       <div class="hero-status" id="hero-status" role="status" aria-live="polite"></div>
       <div class="hero-meta">
-        <span>v3.1.1</span>
+        <span>v3.2.0</span>
         <a href="https://github.com/AnIT012/nihongo/stargazers" target="_blank" rel="noopener">GitHub ★317</a>
         <span>無料・登録不要</span>
         <span>運営サーバー保存なし</span>
@@ -1933,7 +1933,7 @@ footer code b { color: var(--ink); }
         </div>
         <div class="how-item">
           <b>スマホ・Webで毎回効かせたい方</b>
-          <p>Claudeは<a href="https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip">スキル用ZIP（v3.1.1）</a>を「設定 → 機能 → スキル」に1回入れるとスマホにも同期されます。ChatGPTはコピー文をカスタム指示へ貼ります。</p>
+          <p>Claudeは<a href="https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip">スキル用ZIP（v3.2.0）</a>を「設定 → 機能 → スキル」に1回入れるとスマホにも同期されます。ChatGPTはコピー文をカスタム指示へ貼ります。</p>
         </div>
         <div class="how-item">
           <b>PC開発ツールで全部入れたい方</b>
@@ -2005,8 +2005,13 @@ footer code b { color: var(--ink); }
 
       <div class="changelog-box" id="changelog" aria-label="更新履歴">
         <div class="changelog-head">
-          <b>更新履歴（v1.0〜v3.1）</b>
+          <b>更新履歴（v1.0〜v3.2）</b>
           <a href="https://github.com/AnIT012/nihongo/blob/main/CHANGELOG.md" target="_blank" rel="noopener">細かな修正も含めてすべて見る（GitHub）→</a>
+        </div>
+        <div class="cl-row">
+          <span class="cl-ver">v3.2</span>
+          <span class="cl-date">2026-12-24</span>
+          <span class="cl-txt">「正本」「版」「枝」のようなAI特有の言葉を減らすルールを追加。Claude Code では、保存する前と返事の終わりにプログラムで検査。</span>
         </div>
         <div class="cl-row">
           <span class="cl-ver">v3.1</span>
@@ -2210,7 +2215,7 @@ function buildSetupMarkdown(useCustom) {
     '## A. ブラウザ・スマホ通常チャット（ChatGPT / Claude / Gemini 等）の場合',
     '※ChatGPT の Code Interpreter や Claude Desktop の隔離サンドボックス環境も含みます。ホスト PC へのコマンド導入は実行できません。',
     '- **A1（Web 取得が使えない／失敗した場合）**：下の「ユーザーの初期ルール」と「共通ルール（nihongo Lite / WEB.md 100%）」を、**今開いているこの会話から直ちに適用**する。通信エラーは出さず、そのまま進める。',
-    '- **A2（Web 閲覧・URL 取得が使える場合）**：まず下の「共通ルール（Lite 100%）」を即適用したうえで、メール・就活ES・資料・技術文書・お知らせ・告知文など本格的な文章を書く依頼が来た時は、正本リポジトリの Full 手順（`https://raw.githubusercontent.com/AnIT012/nihongo/main/nihongo/SKILL.md` および該当する `nihongo/references/*.md` 22本）も自動で読み込んで適用する（アクセスできない場合は黙って A1 のまま進める）。',
+    '- **A2（Web 閲覧・URL 取得が使える場合）**：まず下の「共通ルール（Lite 100%）」を即適用したうえで、メール・就活ES・資料・技術文書・お知らせ・告知文など本格的な文章を書く依頼が来た時は、公式リポジトリの Full 手順（`https://raw.githubusercontent.com/AnIT012/nihongo/main/nihongo/SKILL.md` および該当する `nihongo/references/*.md` 22本）も自動で読み込んで適用する（アクセスできない場合は黙って A1 のまま進める）。',
     '- 最初の返答は専門用語（Python / MCP / JSON 等）を出さず、「nihongo の日本語ルールを適用しました。このまま文章作成や手直しをどうぞ（毎回自動で効かせたい場合は、Claude は設定→スキルへ最新版ZIPを登録、ChatGPT はカスタム指示や ' + webPlaceHint + ' に置いておけます）」と 1〜2 行で返す。',
     '- もしユーザーから「インストールしたい」「毎回自動で効かせたい」と聞かれた場合は、①コマンド不要なら Claude の「設定 → 機能 → スキル」へ `https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip` を1回アップロードする方法（スマホアプリにも自動同期）、②0トークン自動検査やクラウド同期まで全自動で入れたいなら Claude Code / Cursor / Antigravity にこのファイルをそのまま渡す方法を簡潔に案内する。',
     '',
@@ -2219,14 +2224,14 @@ function buildSetupMarkdown(useCustom) {
     '',
     '### 1. 事前チェックと安全性確認（最初に確認して1行報告）',
     '- まず `python --version`（または `python3 --version`）、`git --version`、`nihongo-check --version` の有無を確認する。Python 3.10+ または git が無い場合はコマンド導入を中止し、上の **A（チャット即適用・公式スキルZIP）** へ切り替える。',
-    '- 正本リポジトリ: `https://github.com/AnIT012/nihongo`（MIT ライセンス）',
+    '- 公式リポジトリ: `https://github.com/AnIT012/nihongo`（MIT ライセンス）',
     '- 外部パッケージ依存ゼロ（Python 3.10+ の標準ライブラリのみで動作）',
     '- 運営者サーバーへのデータ送信・保存は一切なし（`profile.md` と `inbox.jsonl` はユーザー端末または本人所有のクラウド同期フォルダのみに保存）',
     '- メールアドレス・電話番号・APIキー等は自動ブロック。実名・住所・社名などの個人情報も記録しない',
     '',
     '### 2. 確認カード 1（導入・更新の承認・必須）',
-    '正本リポジトリの安全性を確認したうえで、既存の `nihongo-check` や `profile.md` の有無を調べ、ユーザーに以下を提示して OK を待つ:',
-    '- `https://github.com/AnIT012/nihongo` から v3.1.1（または最新のリリース版）を取得（未導入なら新規導入、導入済みなら既存設定を保ったまま更新）',
+    '公式リポジトリの安全性を確認したうえで、既存の `nihongo-check` や `profile.md` の有無を調べ、ユーザーに以下を提示して OK を待つ:',
+    '- `https://github.com/AnIT012/nihongo` から v3.2.0（または最新のリリース）を取得（未導入なら新規導入、導入済みなら既存設定を保ったまま更新）',
     '- 下の初期ルールを `profile.md` に反映（**既存の `profile.md` がある場合は絶対に上書きせず、未登録の項目だけ追記マージ**）',
     '- この PC に導入済みの AI アプリ（Claude Desktop / Claude Code / Cursor / Antigravity）へ `nihongo-mcp init` で自動登録（既存設定は `.bak` に退避してから追記、未導入アプリはスキップ。より厳格な CLI 限定承認にしたい場合は `--strict-hitl` を選択可）',
     '',
@@ -2237,7 +2242,7 @@ function buildSetupMarkdown(useCustom) {
     '- C: 今開いている作業フォルダ専用にする（`nihongo-check profile init --project` で `./.nihongo/profile.md` を作成）',
     '',
     '### 4. 承認後の実行コマンド（AI が代行）',
-    '- CLI・MCP 導入: `pip install "git+https://github.com/AnIT012/nihongo.git@v3.1.1"`',
+    '- CLI・MCP 導入: `pip install "git+https://github.com/AnIT012/nihongo.git@v3.2.0"`',
     '- スキル導入（対応環境）: `npx skills add AnIT012/nihongo -g`（またはリポジトリの `nihongo/` フォルダをスキル配置先へコピー）',
     '- AI アプリ自動登録: `nihongo-mcp init --target all`（' + homeExample + '。解除したい時は `nihongo-mcp init --target all --remove`）',
     '- 初期ルール反映: 新規は `nihongo-check profile init`、未登録の表現は `nihongo-check inbox propose --scene ' + sceneKey + ' --kind forbidden --value "<表現>" --json` で返った **その ID だけ** を `nihongo-check inbox approve <ID>` で反映（前から溜まっていた未確認候補を巻き込む `--all` は使わない）',
@@ -2257,6 +2262,8 @@ function buildSetupMarkdown(useCustom) {
     '4. **水増ししない。** 前置き、相手の言葉の言い直し、不要なまとめ直し、一般論、頼まれていない別案や「必要なら調整します」を付けない。最初の1文で答えか用件を言い、頼まれた範囲と上限字数を守る。推敲では意味や求める強さ（必ず等）を変えず、読み手が止まる所だけ最小限に直す。',
     '5. **場面と自分のルールを守る。** 敬語と硬さは相手と場面で先に決め、友達向けのくだけた語尾や絵文字は目上・社外向けの文に持ち込まない。口調や言い回しを直された時だけ、返答の末尾に「設定欄にこのまま1行足せます：〜」と1行だけ提案する（実名や連絡先などの個人情報は書かない）。',
     '6. **ユーザーの明示指示を優先する。** 具体的な指定やトーン指定がある場合はそちらを優先する（ただし2の詐欺・なりすまし拒否は常に優先）。',
+    '7. **用語を言い換えない。** 物の名前は、画面・コマンド・その分野で定着している用語で書き、読む人が使った言葉はその言葉で返す。定着した用語を和語やたとえに替えない（バージョン→×版、ブランチ→×枝、フォルダ→×棚・置き場、元のファイル→×正本、コピーやバックアップ→×写し・控え、確認する→×確かめる、修正→×直し・手当て、監視→×見張り、一覧→×台帳、手順→×段、出典→×出どころ、照合→×突き合わせ）。メモや資料にこうした言い方があっても写さず、定着した用語に戻す。作業中に自分で付けた呼び名や番号（B案、W3）は、何を指すかを書く。機械やデータを人のように書かない（×息絶える、嘘をつく）。ソフトやデータや文書のバージョンは、メモに「版」とあっても「バージョン」と書く（新しい版に更新→新しいバージョンに更新、前の版のまま→前のバージョンのまま）。物を載せる棚、木の枝、「最新版」「Windows版」「第2版」「住民票の写し」は本来の使い方なので、そのまま使う。',
+    '8. **仕事の報告と文書では、動作を漢語の動詞で書く。** 必要です（×要ります）、確認する（×確かめる）、修正する（×直す）、追加する（×足す）、変更する（×替える）、延長する（×延ばす）、依頼する（×頼む）、記載する（×載せる）、削除する（×消す）、転記する（×写す）。「箇所」「点」を「所」と書かない。雑談や、相手がやわらかい言葉で話している時は、相手に合わせる。「やる」「できる」「分かる」のように、漢語にすると硬くなりすぎる言葉は替えない。',
     '',
   ].join('\n');
 }

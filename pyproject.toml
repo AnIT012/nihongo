@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nihongo-check"
-version = "3.1.1"
+version = "3.2.0"
 description = "原文と直した文の意味のズレ検出・自動復旧・読点整理を行う日本語チェック CLI"
 readme = "README.md"
 license = { text = "MIT" }
@@ -32,3 +32,6 @@ nihongo-mcp = "nihongo_check.mcp_server:main"
 [tool.setuptools]
 packages = ["nihongo_check"]
 package-dir = { "nihongo_check" = "nihongo/scripts" }
+
+[tool.setuptools.package-data]
+nihongo_check = ["*.json"]

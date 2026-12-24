@@ -4,6 +4,7 @@
 使い方:
     python3 nihongo/scripts/cli.py diff <orig> <draft> [--request <req>] [--profile <path>] [--scene {casual,work,formal}] [--json]
     python3 nihongo/scripts/cli.py fix <orig> <draft> <out> [--request <req>] [--no-trim-commas] [--fail-on-remaining]
+    python3 nihongo/scripts/cli.py lint <file...> [--scene {b2b,customer,senior,work,casual,public,formal}] [--orig 元の文] [--json]
     python3 nihongo/scripts/cli.py git [--base HEAD] [--staged] [--ext .md,.txt] [--request <req>] [--profile <path>] [--scene {casual,work,formal}] [--hook] [--json] [paths...]
 
 標準ライブラリだけで動く。pyproject.toml からインストールした場合は `nihongo-check` として実行できる。
@@ -18,16 +19,19 @@ import subprocess
 import sys
 import unicodedata
 
-__version__ = "3.1.1"
+__version__ = "3.2.0"
 
 if __package__:
     from . import inbox as inbox_mod
-    from . import revert_broken, trim_commas
+    from . import check_dialect, claude_go, lint, revert_broken, trim_commas
 else:
     _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
     if _SCRIPT_DIR not in sys.path:
         sys.path.insert(0, _SCRIPT_DIR)
     import inbox as inbox_mod  # noqa: E402
+    import check_dialect  # noqa: E402
+    import claude_go  # noqa: E402
+    import lint  # noqa: E402
     import revert_broken  # noqa: E402
     import trim_commas  # noqa: E402
 
@@ -226,6 +230,14 @@ def check_profile_drift(
             if len(pattern.findall(draft_text)) > len(pattern.findall(orig_text)):
                 findings.append(f"[場面ガード] formal 場面で崩し表現を検出: {label}")
 
+    elif scene in lint.SCENES:
+        # 丁寧すぎとくだけすぎの両方を見る。本人が原文に書いた言葉は挙げない
+        for h in lint.distance_hits(draft, scene):
+            if draft.count(h["text"]) > orig.count(h["text"]):
+                item = f"[距離感ガード] {scene} の場面で合わない表現を検出: 「{h['text']}」（{h['say']}）"
+                if item not in findings:
+                    findings.append(item)
+
     return findings
 
 
@@ -412,6 +424,8 @@ def cmd_diff(args: argparse.Namespace) -> int:
     items = revert_broken.remaining(src, dst, request)
     if forbidden or args.scene:
         items = items + check_profile_drift(src, dst, forbidden, scene=args.scene)
+    if args.dialect:
+        items = items + check_dialect.added(src, dst, args.scene)
     items = [_format_finding(x) for x in items]
 
     if args.json:
@@ -490,6 +504,53 @@ def cmd_fix(args: argparse.Namespace) -> int:
     if args.fail_on_remaining and rest:
         return 1
     return 0
+
+
+def cmd_lint(args: argparse.Namespace) -> int:
+    """書いた文だけを調べる。候補があれば 1、読めないファイルがあれば 2 を返す。"""
+    if args.hook:
+        result = lint.run_hook(sys.stdin.buffer.read().decode("utf-8", errors="replace"))
+        if result:
+            print(json.dumps(result, ensure_ascii=False))
+        return 0
+    if not args.files:
+        print("調べるファイルを指定してください（- なら標準入力）。", file=sys.stderr)
+        return 2
+    results: list[dict] = []
+    unread = False
+    orig = None
+    if args.orig:
+        try:
+            orig = _read_utf8(args.orig)
+        except (OSError, ValueError) as exc:
+            print(f"読めませんでした: {args.orig}（{exc}）", file=sys.stderr)
+            return 2
+    for path in args.files:
+        try:
+            text = sys.stdin.buffer.read().decode("utf-8-sig") if path == "-" else _read_utf8(path)
+        except (OSError, ValueError) as exc:
+            print(f"読めませんでした: {path}（{exc}）", file=sys.stderr)
+            unread = True
+            continue
+        if claude_go.has_open_fence(text):
+            print(f"注意: {path} には閉じていないコードブロックがあり、その後ろは調べていません。", file=sys.stderr)
+        hits = lint.check(text, args.scene, orig, doc=args.doc)
+        if args.dialect:
+            seen = {(h["line"], h["text"]) for h in hits}
+            hits += [{**h, "level": "look", "kind": "言葉"} for h in check_dialect.find(text, args.scene) if (h["line"], h["text"]) not in seen]
+        results += [{"file": path, **h} for h in hits]
+    if args.json:
+        print(json.dumps(results, ensure_ascii=False, indent=2))
+    else:
+        for level, title in (("fix", "書き直す所"), ("look", "読んで決める所（正しい使い方なら、そのまま）")):
+            rows = [h for h in results if h["level"] == level]
+            if rows:
+                print(f"{title}：{len(rows)}件")
+            for h in rows:
+                print(f"  {h['file']}:{h['line']} [{h['kind']}] 「{h['text']}」 → {h['say']}")
+        if not results and not unread:
+            print("候補はありませんでした（決まった言い方だけを探しています）。")
+    return 2 if unread else 1 if results else 0
 
 
 def cmd_git(args: argparse.Namespace) -> int:
@@ -612,6 +673,8 @@ def cmd_git(args: argparse.Namespace) -> int:
         findings = revert_broken.remaining(orig, curr, request)
         if forbidden or args.scene:
             findings = findings + check_profile_drift(orig, curr, forbidden, scene=args.scene)
+        if args.dialect:
+            findings = findings + check_dialect.added(orig, curr, args.scene)
         findings = [_format_finding(x) for x in findings]
         if findings:
             flagged_files.append({
@@ -1093,10 +1156,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_diff.add_argument("--project", default=None, help="--auto-profile 時の作業フォルダ")
     p_diff.add_argument(
         "--scene",
-        choices=("casual", "work", "formal"),
+        choices=tuple(lint.SCENES),
         default=None,
         help="文章の場面（casual / work / formal）",
     )
+    p_diff.add_argument("--dialect", choices=("claude",), default=None, help="AIの文に出やすい和語・帳簿語も調べる")
     p_diff.add_argument("--json", action="store_true", help="JSON 形式で出力する")
     p_diff.set_defaults(func=cmd_diff)
 
@@ -1108,6 +1172,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_fix.add_argument("--no-trim-commas", action="store_true", help="読点の自動整理を行わない")
     p_fix.add_argument("--fail-on-remaining", action="store_true", help="候補が残った場合に終了コード 1 で終わる")
     p_fix.set_defaults(func=cmd_fix)
+
+    p_lint = sub.add_parser("lint", help="書いた文を読み、直訳の言葉、相手に合わない敬語、読みにくい文、抜けた事実を探す")
+    p_lint.add_argument("files", nargs="*", help="調べるファイル（- なら標準入力）")
+    p_lint.add_argument("--scene", choices=tuple(lint.SCENES), default=None, help="相手（取引先 b2b、店や病院 customer、先生や大家さん senior など）")
+    p_lint.add_argument("--orig", default=None, help="書き直す前の文。消えた数字・曜日・URL・未確認の断りも調べる")
+    p_lint.add_argument("--hook", action="store_true", help="Claude Code の PreToolUse・Stop フックとして動かす")
+    p_lint.add_argument("--dialect", choices=("claude",), default=None, help="AIの文に出やすい和語・帳簿語も調べる")
+    p_lint.add_argument("--doc", action="store_true", help="保存する文書として調べる（常体の計画書や手順書でも、仕事の文書の規則を使う）")
+    p_lint.add_argument("--json", action="store_true", help="JSON 形式で出力する")
+    p_lint.set_defaults(func=cmd_lint)
 
     p_git = sub.add_parser("git", help="git で変更したテキスト・Markdown の意味のズレを確認する")
     p_git.add_argument("--base", default="HEAD", help="比較元の git ref（既定: HEAD）")
@@ -1124,11 +1198,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_git.add_argument("--project", default=None, help="--auto-profile 時の作業フォルダ")
     p_git.add_argument(
         "--scene",
-        choices=("casual", "work", "formal"),
+        choices=tuple(lint.SCENES),
         default=None,
         help="文章の場面（casual / work / formal）",
     )
     p_git.add_argument("--hook", action="store_true", help="PostToolUse フック向けモード（候補検出時は stderr 出力＋終了コード 2）")
+    p_git.add_argument("--dialect", choices=("claude",), default=None, help="AIの文に出やすい和語・帳簿語も調べる")
     p_git.add_argument("--json", action="store_true", help="JSON 形式で出力する")
     p_git.add_argument("paths", nargs="*", help="対象を絞るファイルまたはディレクトリ")
     p_git.set_defaults(func=cmd_git)

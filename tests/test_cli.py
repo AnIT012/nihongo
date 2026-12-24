@@ -433,10 +433,16 @@ class PackagingAndExamplesTests(unittest.TestCase):
         self.assertIn("hooks", data)
         self.assertIn("PostToolUse", data["hooks"])
 
+    def test_claude_code_lint_hook_json_is_valid(self) -> None:
+        data = json.loads(read_utf8(os.path.join(REPO_ROOT, "examples", "hooks", "claude-code-lint-hook.json")))
+        self.assertEqual("Write|Edit", data["hooks"]["PreToolUse"][0]["matcher"])
+        for event in ("PreToolUse", "Stop"):
+            self.assertEqual("nihongo-check lint --hook", data["hooks"][event][0]["hooks"][0]["command"])
+
     def test_pyproject_metadata(self) -> None:
         pyproject_path = os.path.join(REPO_ROOT, "pyproject.toml")
         content = read_utf8(pyproject_path)
-        self.assertIn('version = "3.1.1"', content)
+        self.assertIn('version = "3.2.0"', content)
         self.assertIn('requires-python = ">=3.10"', content)
         self.assertIn('nihongo-check = "nihongo_check.cli:main"', content)
         self.assertIn('packages = ["nihongo_check"]', content)
