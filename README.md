@@ -3,7 +3,7 @@
 # nihongo
 
 [![公式サイト](https://img.shields.io/badge/site-anit012.github.io-111111?style=flat-square)](https://anit012.github.io/nihongo/)
-[![v3.3.0](https://img.shields.io/badge/-v3.3.0-D7261E?style=flat-square)](CHANGELOG.md)
+[![v3.3.1](https://img.shields.io/badge/-v3.3.1-D7261E?style=flat-square)](CHANGELOG.md)
 [![stars](https://img.shields.io/github/stars/AnIT012/nihongo?style=flat-square&labelColor=111111&color=D7261E)](https://github.com/AnIT012/nihongo/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-D7261E?style=flat-square&labelColor=111111&color=D7261E)](LICENSE)
 [![works with](https://img.shields.io/badge/works_with-Claude_%7C_Antigravity_%7C_Codex_%7C_Cursor_%7C_ChatGPT_%7C_Muse_%7C_Hermes-D7261E?style=flat-square&labelColor=111111&color=D7261E)](#インストール)
@@ -90,10 +90,10 @@ npx skills add AnIT012/nihongo -g
 <details>
 <summary><b>Antigravity</b></summary>
 
-[最新リリース](https://github.com/AnIT012/nihongo/releases/latest)の `nihongo-v3.3.0.zip` を展開するか、`nihongo/` フォルダを `~/.gemini/config/skills/nihongo/`（Windows は `%USERPROFILE%\.gemini\config\skills\nihongo\`）へ配置します。
+[最新リリース](https://github.com/AnIT012/nihongo/releases/latest)の `nihongo-v3.3.1.zip` を展開するか、`nihongo/` フォルダを `~/.gemini/config/skills/nihongo/`（Windows は `%USERPROFILE%\.gemini\config\skills\nihongo\`）へ配置します。
 
 ```bash
-git clone --depth 1 --branch v3.3.0 https://github.com/AnIT012/nihongo.git /tmp/nihongo-src
+git clone --depth 1 --branch v3.3.1 https://github.com/AnIT012/nihongo.git /tmp/nihongo-src
 mkdir -p ~/.gemini/config/skills
 cp -r /tmp/nihongo-src/nihongo ~/.gemini/config/skills/nihongo
 ```
@@ -117,7 +117,7 @@ Lite を毎回効かせる場合は `ALWAYS.md` の内容をユーザー共通�
 
 </details>
 
-更新は公式サイトの `nihongo-setup.md` を再度渡す（既存の `profile.md` は保持）か、`npx skills update nihongo -g` および `pip install --upgrade "git+https://github.com/AnIT012/nihongo.git@v3.3.0"` で行えます。
+更新は公式サイトの `nihongo-setup.md` を再度渡す（既存の `profile.md` は保持）か、`npx skills update nihongo -g` および `pip install --upgrade "git+https://github.com/AnIT012/nihongo.git@v3.3.1"` で行えます。
 
 ## CLI・Hook・MCP・個人ルール
 
