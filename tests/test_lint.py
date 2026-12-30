@@ -268,6 +268,9 @@ class DashAndEmptyPhraseTest(unittest.TestCase):
             "本記事ではこの課題を正面から扱います。",
             "多角的に分析すると、これは仕様に他ならない。",
             "原因を深掘りして言語化する。",
+            "次世代のワークフローを再定義するアプリです。",
+            "シームレスな体験で圧倒的な生産性を実現します。",
+            "続行してもよろしいですか？",
         ):
             with self.subTest(bad=bad):
                 hits = lint.readability_hits(bad)
@@ -278,9 +281,10 @@ class DashAndEmptyPhraseTest(unittest.TestCase):
     def test_code_quote_and_en_dash_pass(self):
         for ok in (
             "Curry–Howard 対応や 1–3 の範囲は対象外です。",
-            "「正面から扱う」という表現は避けます。",
+            "「正面から扱う」「シームレスな体験」という表現は避けます。",
             "```text\nA——B を正面から扱う\n```\n普通の文です。",
             "原因を特定し、設定を修正しました。",
+            "履歴を削除しますか？元に戻せません。",
         ):
             with self.subTest(ok=ok):
                 self.assertEqual([], lint.readability_hits(ok))
