@@ -256,3 +256,31 @@ class MentionTest(unittest.TestCase):
     def test_real_use_is_still_stopped(self):
         self.assertTrue(lint.problems("設定ファイルの正本を更新し、テストも通りました。新しい版のアプリを保存しました。"))
         self.assertTrue(lint.problems("担当者は「設定ファイルの正本を更新してテストも通りました」と報告しました。"))
+
+
+class DashAndEmptyPhraseTest(unittest.TestCase):
+    """日本語の地の文・見出しのダッシュやLLM空句を look 候補として知らせ、コードや引用は止めない。"""
+
+    def test_dash_and_empty_phrase_are_reported_as_look(self):
+        for bad in (
+            "この設定——本番環境のみ有効——を変更します。",
+            "## 基礎──設計の考え方\n本文です。",
+            "本記事ではこの課題を正面から扱います。",
+            "多角的に分析すると、これは仕様に他ならない。",
+            "原因を深掘りして言語化する。",
+        ):
+            with self.subTest(bad=bad):
+                hits = lint.readability_hits(bad)
+                self.assertTrue(hits)
+                self.assertTrue(all(h["level"] == "look" for h in hits))
+                self.assertEqual([], lint.problems(bad))
+
+    def test_code_quote_and_en_dash_pass(self):
+        for ok in (
+            "Curry–Howard 対応や 1–3 の範囲は対象外です。",
+            "「正面から扱う」という表現は避けます。",
+            "```text\nA——B を正面から扱う\n```\n普通の文です。",
+            "原因を特定し、設定を修正しました。",
+        ):
+            with self.subTest(ok=ok):
+                self.assertEqual([], lint.readability_hits(ok))

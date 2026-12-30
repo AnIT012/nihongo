@@ -71,6 +71,8 @@ _BUSINESS_RE = re.compile(r"請求|契約|見積|納品|取引|求人|応募|採
 # ---- 読みやすさ ----
 _BULLET_RE = re.compile(r"^\s*(?:[-*・●]|[0-9０-９]{1,2}[.．)）])\s*(.+)$")
 _LABEL_SENTENCE_RE = re.compile(r"^(?:\*\*)?[^：\n]{1,14}(?:\*\*)?[：:]\s*.{16,}(?:です|ます|ました|ません|である|した|する|ない)。?$")
+_DASH_RE = re.compile(r"[—―─]{2,}|(?<=[ぁ-んァ-ヶ一-龠、。）)」』])\s*[—―]\s*(?=[ぁ-んァ-ヶ一-龠（「『])")
+_EMPTY_PHRASE_RE = re.compile(r"正面から(?:扱|向き合|見|書|立|回収)|深掘り(?:す|し|でき)|言語化(?:す|し|でき)|多角的に|に他ならない")
 _PARTICLE_END_RE = re.compile(r"(?:[はがをにへでとも]|から|まで|より|の|く|て|り|し|ば|ら)$")
 
 _ADVICE = "1語だけを替えず、その文を意味から書き直してください。数字、名前、条件、未確認の範囲は変えません。引用や固有の名前なら、そのままで構いません。"
@@ -199,8 +201,16 @@ def readability_hits(text: str) -> list[dict]:
                 close_bullets()
             body = line
         if line.lstrip().startswith("#"):
+            if _DASH_RE.search(re.sub(r"`[^`\n]*`", " ", line)):
+                add(number, line.lstrip("# ").strip(), "見出しの区切り線やダッシュを外し、自然な1句にする")
             continue
-        for m in re.finditer(r"[^。！？!?]+[。！？!?]?", re.sub(r"「[^「」\n]*」|`[^`\n]*`", lambda q: "○" * len(q.group(0)), body)):
+        plain_line = re.sub(r"「[^「」\n]*」|`[^`\n]*`", lambda q: "○" * len(q.group(0)), body)
+        if _DASH_RE.search(plain_line):
+            add(number, body.strip(), "ダッシュは括弧（）にするか、句点で2文に分ける")
+        em = _EMPTY_PHRASE_RE.search(plain_line)
+        if em:
+            add(number, em.group(0), "中身を具体的に書く（姿勢の宣言や空虚な強調を避ける）")
+        for m in re.finditer(r"[^。！？!?]+[。！？!?]?", plain_line):
             shown = body[m.start():m.end()].strip()
             sentence = m.group(0).strip()
             if len(sentence) < 8:
