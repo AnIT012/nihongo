@@ -70,6 +70,7 @@ _BUSINESS_RE = re.compile(r"請求|契約|見積|納品|取引|求人|応募|採
 
 # ---- 読みやすさ ----
 _BULLET_RE = re.compile(r"^\s*(?:[-*・●]|[0-9０-９]{1,2}[.．)）])\s*(.+)$")
+_LABEL_SENTENCE_RE = re.compile(r"^(?:\*\*)?[^：\n]{1,14}(?:\*\*)?[：:]\s*.{16,}(?:です|ます|ました|ません|である|した|する|ない)。?$")
 _PARTICLE_END_RE = re.compile(r"(?:[はがをにへでとも]|から|まで|より|の|く|て|り|し|ば|ら)$")
 
 _ADVICE = "1語だけを替えず、その文を意味から書き直してください。数字、名前、条件、未確認の範囲は変えません。引用や固有の名前なら、そのままで構いません。"
@@ -183,6 +184,9 @@ def readability_hits(text: str) -> list[dict]:
             for n, body, shape in bullets:
                 if shape != main:
                     add(n, body, f"ほかの行と同じ形にそろえる（多くの行は「{main}」）")
+        labeled = [(n, body) for n, body, _ in bullets if _LABEL_SENTENCE_RE.match(body.strip())]
+        if len(labeled) >= 3:
+            add(labeled[0][0], labeled[0][1], "「項目：説明文」の箇条書きが続いている。因果や経緯は地の文でつなぐ")
         bullets.clear()
 
     for number, line in _prose_lines(text):

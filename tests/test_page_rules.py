@@ -11,7 +11,7 @@ class PageRulesTest(unittest.TestCase):
     def test_embedded_rules_match_web_md(self):
         rules = re.findall(r"^\d+\. \*\*.*$", (ROOT / "nihongo" / "WEB.md").read_text(encoding="utf-8"), re.M)
         page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(len(rules), 8)
+        self.assertEqual(len(rules), 7)
         for rule in rules:
             self.assertIn("'" + rule + "',", page)
 

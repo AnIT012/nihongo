@@ -25,6 +25,13 @@ ORDER = re.compile(r"(\d|[一二三四五六七八九十])+つ目(は|に)$|^(�
 CLAUSE_BEFORE = re.compile(r"(る|た|い|ない)(まで|まで|までは|うちは|ときは|時は|前は|あとは|後は)$")  # 始めるまでは、
 CLAUSE_AFTER = re.compile(r"(てから|でから|たら|だら|れば|ので|ながら|つつ)[^、。]{2,}")  # 後ろに〜してから…が続く
 KEEP_DE = re.compile(r"(無料|有料|簡単|可能|不要|必要|便利|安全|丁寧|元気|静か)で$")
+# 37字以上の文でも、文頭の短い主題（「〜は」「〜も」）の直後の間を作る読点だけ安全に外す
+_LONG_TOPIC_END = re.compile(r"(?<![でにとてらま])(?:は|も)$")
+_LONG_SKIP_SEG = re.compile(r"(?:とは|では|には|ては|からは|までは|場合は|時は|ときは|際には|際は|後は|あとは|前は|うちは|以上は|限りは|点では|面では|上では|中では)$")
+_LONG_NEXT_SUBJ = re.compile(r"^[^、。]{1,16}(?<![でにとて])(?:が|は|も)(?!、)")
+_LONG_COORD = re.compile(r"[一-龠ァ-ヶーA-Za-z0-9](?:と|や)[一-龠ァ-ヶーA-Za-z0-9]")
+_LONG_DEMO_PERSON = re.compile(r"^(?:この|その|あの|どの|これら|それら|以下|次|上記|私|僕|俺|彼|彼女|あなた|皆さん|自分|当社|弊社|本人|担当)")
+_LONG_VERBISH = re.compile(r"(?:する|した|して|ない|れる|られる|せる|させる|いる|ある|なる|できる|行う|行った|場合|とき|時|際|ため|こと|もの)$")
 
 
 def trim_sentence(s, mark_head=None):
@@ -34,7 +41,7 @@ def trim_sentence(s, mark_head=None):
     body = s
     marks = [m.start() for m in re.finditer("、", body)]
     drop = []
-    for i in marks:
+    for idx, i in enumerate(marks):
         before = body[:i]
         after = body[i + 1:]
         if after.lstrip().startswith(mark_head):
@@ -50,8 +57,20 @@ def trim_sentence(s, mark_head=None):
         text_len = len(body.strip())
         if (len(marks) == 1 and not parallel and len(seg.strip()) <= 9 and text_len <= 36
                 and HEAD.search(before) and not KEEP_DE.search(before)
+                and not (b.endswith(("では", "には")) and _LONG_NEXT_SUBJ.search(after))
                 and not ORDER.search(before) and not CLAUSE_BEFORE.search(before) and not CLAUSE_AFTER.search(after)):
             drop.append((i, "短い文の頭の語句の後"))
+            continue
+        # 長い文・読点が複数ある文でも、文頭の短い名詞主題の直後だけ安全条件付きで外す
+        if (idx == 0 and not parallel and 2 <= len(b) <= 11
+                and not after.lstrip().startswith(("「", "『", "（", "("))
+                and not re.search(r"[「」『』（）()：:]", b)
+                and _LONG_TOPIC_END.search(b) and not _LONG_SKIP_SEG.search(b)
+                and not ORDER.search(b) and not CLAUSE_BEFORE.search(b) and not CLAUSE_AFTER.search(after)
+                and not KEEP_DE.search(b) and not _LONG_VERBISH.search(b[:-1])
+                and not _LONG_COORD.search(b[:-1]) and not _LONG_DEMO_PERSON.search(b)
+                and not _LONG_NEXT_SUBJ.search(after) and not (after and after[0] == b[-1])):
+            drop.append((i, "文頭の短い主題の後"))
     for i, _ in sorted(drop, reverse=True):
         body = body[:i] + body[i + 1:]
     return body, [r for _, r in drop]
