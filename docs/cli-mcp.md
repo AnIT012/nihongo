@@ -7,7 +7,7 @@ Python 3.10+ の標準ライブラリだけで動き、追加の依存パッケ�
 ## 自動チェッカー（`nihongo-check`）
 
 ```bash
-pip install "git+https://github.com/AnIT012/nihongo.git@v3.3.1"
+pip install "git+https://github.com/AnIT012/nihongo.git@v3.4.0"
 ```
 
 インストールせずに直接実行したい場合は、スキル内の `nihongo/scripts/cli.py` を Python（Windows は `python`、macOS/Linux は `python3`）で実行できます。
