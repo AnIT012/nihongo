@@ -88,6 +88,9 @@ def norm(s):
     # 午前・午後の時刻は24時間表記にそろえる（午後3時 と 15時 を同じものとして扱う）
     s = re.sub(r"午後([0-9]{1,2})時", lambda m: f"{int(m.group(1)) % 12 + 12}時", s)
     s = re.sub(r"午前([0-9]{1,2})時", lambda m: f"{int(m.group(1)) % 12}時", s)
+    # 15時00分 は 15時、15時05分 は 15時5分 にそろえる（15:00、15:05 と同じ形）
+    s = re.sub(r"(?<=[0-9]時)0([1-9])分", r"\1分", s)
+    s = re.sub(r"(?<=[0-9]時)00?分", "", s)
     return s
 
 
@@ -175,6 +178,68 @@ def check_pairs(a, b):
     return out
 
 
+# 人名が主語の節（佐藤さんは〜、佐藤さんが〜）は、役割が主語の節とは別に、敬称を除いた人名で照合する。
+PERSON = re.compile(r"[\s\-*・]*(?:また|なお|ただし|そして)?(" + NAME.pattern + r")(?:は|が)")
+OTHER_PERSON = re.compile(NAME.pattern + r"(?:は|が)")
+TIME_ONLY = re.compile(r"\s*(?:" + NUM.pattern + "|" + WEEK.pattern + r")+(?:までに|に|から|まで|頃に|頃)?\s*")
+
+
+def bare_name(name):
+    return re.sub(HONORIFIC + "$", "", name)
+
+
+def values_of(text):
+    """数値・日時と曜日。「月曜日」「(月)」は「月曜」にそろえる。"""
+    out = [x.strip() for x in NUM.findall(text)] + [x.strip("()")[0] + "曜" for x in WEEK.findall(text)]
+    return list(dict.fromkeys(out))
+
+
+def people(text):
+    """人名ごとに、その人が主語の部分の値と否定をまとめる。読点で切れた節は、次の主語が出るまで同じ人に付ける。"""
+    found = {}
+    for sentence in SENT.findall(text):
+        cur, lead = None, []  # lead は、主語より前に出た節（「15時に、佐藤さんが〜」の「15時に」）
+        for c in CLAUSE.findall(sentence):
+            m = PERSON.match(c)
+            if m:
+                cur = found.setdefault(bare_name(m.group(1)), dict(shown=m.group(1), parts=[]))
+            elif topic_of(c)[0] or OTHER_PERSON.search(c):
+                cur, lead = None, []
+                continue
+            elif cur is None or TIME_ONLY.fullmatch(c):
+                lead.append(c)
+                continue
+            cur["parts"] += lead + [c]
+            lead = []
+        if cur:
+            cur["parts"] += lead
+    return {k: dict(shown=v["shown"], values=values_of("\n".join(v["parts"])), neg=any(NEG.search(c) for c in v["parts"]))
+            for k, v in found.items()}
+
+
+def check_people(a, b):
+    """人名が主語の文で、値が別の人に移ったか、同じ単位の別の値に替わったか、否定が別の人と入れ替わったかを見る。
+    語順や文の区切りを直して、値が主語から離れただけの時は候補にしない。"""
+    out = []
+    pa, pb, all_b = people(a), people(b), set(values_of(b))
+    unit = lambda x: "曜" if x.endswith("曜") else re.sub(r"[-−▲△0-9.,\s]", "", x)
+    both = [k for k in pa if k in pb]
+    for k in both:
+        old, new = pa[k], pb[k]
+        gained = [x for x in new["values"] if x not in old["values"]]
+        for x in old["values"]:
+            if x in new["values"] or x not in all_b:
+                continue
+            moved = any(x in pb[o]["values"] and x not in pa[o]["values"] for o in both if o != k)
+            same_unit = [y for y in gained if unit(y) == unit(x)]
+            if moved or same_unit:
+                out.append(f"[組み合わせ] 「{old['shown']}」と組の数値・日時が変わった（{x} → {'、'.join(same_unit) or 'なし'}）")
+        if old["neg"] != new["neg"] and any(pa[o]["neg"] == new["neg"] and pb[o]["neg"] == old["neg"] for o in both if o != k):
+            was, now = ("否定", "肯定") if old["neg"] else ("肯定", "否定")
+            out.append(f"[組み合わせ] 「{old['shown']}」の文が{was}から{now}に変わった")
+    return out
+
+
 def check(src, dst):
     a, b = norm(src), norm(dst)
     out = []
@@ -229,6 +294,7 @@ def check(src, dst):
             if kept < 0.5:
                 out.append(f"[消えた中身] 中身の言葉が半分以上見当たらない文: {s.strip()[:60]}")
     out += check_pairs(a, b)
+    out += check_people(a, b)
     return out
 
 

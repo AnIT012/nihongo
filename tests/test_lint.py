@@ -122,6 +122,27 @@ class LintTest(unittest.TestCase):
         self.assertEqual(lint.lost_facts("15:00に開始", "午後3時に開始"), [])
         self.assertEqual(lint.lost_facts("2段目まで3件", "3件", ("2段目",)), [])
 
+    def test_lost_facts_compares_units(self):
+        """別の単位に同じ数字があっても、変わった・消えた数字を見逃さない。"""
+        for orig, draft, lost in (
+            ("15時までに報告書を提出してください。対象は15件です。", "16時までに報告書を提出してください。対象は15件です。", ["15時"]),
+            ("参加費は100円です。満足度は100%を目指します。", "参加費は無料です。満足度は100%を目指します。", ["100円"]),
+            ("重さは20kgです。20件あります。", "重さは25kgです。20件あります。", ["20kg"]),
+            ("15時に届きます。", "15箱が届きます。", ["15時"]),
+            ("1. 対象は1件です。", "1. 対象は2件です。", ["1件"]),
+        ):
+            with self.subTest(draft=draft):
+                self.assertEqual(lint.lost_facts(orig, draft), lost)
+
+    def test_lost_facts_accepts_same_value_in_other_notation(self):
+        for orig, draft in (
+            ("15:00に開始", "15時00分に開始"), ("15時00分に開始", "午後3時に開始"), ("15:05に開始", "15時05分に開始"),
+            ("10時から15時まで", "10〜15時"), ("12月9日です", "12/9です"), ("費用は100円", "費用は¥100"), ("35名が参加", "35人が参加"),
+            ("3か月かかる", "3ヶ月かかる"), ("3日間の予定", "3日の予定"), ("5%増えた", "5 %増えた"), ("設問は3です", "設問は3件です"),
+        ):
+            with self.subTest(orig=orig, draft=draft):
+                self.assertEqual(lint.lost_facts(orig, draft), [])
+
     def test_hook_checks_facts_after_rewrite(self):
         bad = "設定の正本を保存しました。3件のテストは未確認です。"
         with tempfile.TemporaryDirectory() as d, unittest.mock.patch.object(tempfile, "gettempdir", return_value=d):

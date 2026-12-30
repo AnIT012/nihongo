@@ -20,7 +20,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_meaning import check, norm, MODALITY, NAME, NEG, NUM, CONTENT  # noqa: E402
+from check_meaning import bare_name, check, norm, MODALITY, NAME, NEG, NUM, CONTENT  # noqa: E402
 
 SENT = re.compile(r"[^。！？!?\n]+[。！？!?]?")
 
@@ -81,7 +81,9 @@ def words_of(item):
         return None, "neg"
     m = re.match(r"\[組み合わせ\] 「(.+?)」", item)
     if m:
-        return [m.group(1)], "pair"
+        # 人名は敬称を除いて探す（直した文で 佐藤さん → 佐藤様 になっていても、同じ人の文を見つけるため）
+        w = m.group(1)
+        return [bare_name(w) if NAME.fullmatch(w) else w], "pair"
     m = re.match(r"\[消えた中身\] 中身の言葉が半分以上見当たらない文: (.*)", item)
     if m:
         return m.group(1), "gone"

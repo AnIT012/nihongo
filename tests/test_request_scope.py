@@ -44,6 +44,21 @@ class SwappedSentences(unittest.TestCase):
         src = "受付は9時です。東は10時に開始します。西は13時に開始します。"
         self.assertEqual(run(src, "受付は9時です。東は13時に開始します。西は10時に開始します。"), src)
 
+    def test_person_subjects(self):
+        """人名が主語の文で時刻や否定が入れ替わっても、原文に戻す。"""
+        for src, draft in (
+            ("佐藤さんは15時に提出します。鈴木さんは18時に確認します。", "佐藤さんは18時に提出します。鈴木さんは15時に確認します。"),
+            ("佐藤さんが15時に提出し、鈴木さんが18時に確認します。", "佐藤さんが18時に提出し、鈴木さんが15時に確認します。"),
+            ("佐藤さんは15時に提出します。鈴木さんは18時に確認します。", "佐藤様は18時に提出します。鈴木様は15時に確認します。"),
+            ("佐藤さんは参加します。鈴木さんは参加しません。", "佐藤さんは参加しません。鈴木さんは参加します。"),
+        ):
+            with self.subTest(draft=draft):
+                self.assertEqual(run(src, draft), src)
+
+    def test_person_subjects_keep_harmless_edits(self):
+        draft = "鈴木様は18時に確認します。佐藤様は、15時に提出します。"
+        self.assertEqual(run("佐藤さんは15時に提出します。鈴木さんは18時に確認します。", draft), draft)
+
 
 class RequestedChangeInSameSentence(unittest.TestCase):
     """#11：同じ文の誤りを戻しても、依頼で許した時刻変更は残す。"""
