@@ -3,353 +3,833 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>nihongo — AI編集のための日本語ガード</title>
-<meta name="description" content="AIの文章から「上出来だけど、そのままでは出せない」違和感を減らし、会話で直した癖を自分のルールとして残せる日本語ガード基盤。運営側サーバーにデータは保存しません。">
+<title>nihongo — AIの出力への手直しを減らす日本語ガード</title>
+<meta name="description" content="AIが書く日本語の過剰な敬語・直訳の言葉・意味のズレを減らし、会話で直した癖を自分のルールとして残せる日本語ガード。外部依存ゼロ・データ送信なしで動きます。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="nihongo — AI編集のための日本語ガード">
+<meta property="og:title" content="nihongo — AIの出力への手直しを減らす日本語ガード">
 <meta property="og:description" content="AIの出力への手直しを減らす日本語ガード。スマホもPCも1ファイル貼るだけで導入でき、外部依存ゼロ・運営データ保存ゼロで動作します。">
 <meta property="og:image" content="https://anit012.github.io/nihongo/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://anit012.github.io/nihongo/ogp.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23D7261E'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23c4364c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --red: #D7261E;
-  --red-hover: #B31E18;
-  --ink: #111111;
-  --body: #262626;
-  --muted: #555555;
-  --line: #E4E4E4;
-  --soft: #F6F6F5;
+  --ink: #1f2328;
+  --sub: #59636e;
+  --line: #d1d9e0;
+  --line-soft: rgba(31, 35, 40, .08);
+  --soft: #f6f8fa;
+  --red: #c4364c;
+  --tint: #faf5f6;
+  --tint-strong: #f6ebed;
+  --red-mark: rgba(196, 54, 76, .11);
   --ok: #137333;
-  --warn-bg: #FFF4F3;
+  --bg: #ffffff;
+  --wrap: 1072px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: light;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
-  background: #FFFFFF;
+  margin: 0;
+  background: var(--bg);
   color: var(--ink);
-  font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
-  line-height: 1.75;
+  font-family: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: .01em;
+  font-feature-settings: "palt" 1;
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+h1, h2, h3 { word-break: auto-phrase; text-wrap: balance; letter-spacing: -.015em; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
 
-.col {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 32px;
-}
-
-/* Header */
-.nav-wrap {
-  border-bottom: 1px solid var(--line);
-  background: #FFFFFF;
-}
-.nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 0;
-  gap: 16px;
-}
-.slogo {
-  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 26px;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-.slogo i {
+.wrap { width: min(var(--wrap), calc(100% - 40px)); margin-inline: auto; }
+.lead { color: var(--sub); font-size: 15px; line-height: 1.85; }
+.dot {
   display: inline-block;
-  width: 0.46em;
-  height: 0.46em;
-  border-radius: 50%;
-  background: var(--red);
-  margin: 0 0.04em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2.5px;
+  background: var(--ink);
+  flex: none;
 }
-.nav-r {
+.dot.red { background: var(--red); }
+.dot.muted { background: var(--line); }
+.tlink {
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
+  white-space: nowrap;
+  transition: color .15s var(--ease), text-decoration-color .15s var(--ease);
+}
+.tlink:hover { color: var(--ink); text-decoration-color: var(--ink); }
+
+/* ── ヘッダー ── */
+.hd {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, .86);
+  backdrop-filter: saturate(1.5) blur(12px);
+  -webkit-backdrop-filter: saturate(1.5) blur(12px);
+  border-bottom: 1px solid var(--line-soft);
+}
+.hd-in {
   display: flex;
   align-items: center;
-  gap: 22px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
 }
-.nav-r a:hover { color: var(--ink); }
-.nav-gh {
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  padding: 6px 15px;
-  color: var(--ink);
-  font-family: "Space Grotesk", sans-serif;
-  white-space: nowrap;
-}
-.nav-gh:hover { background: var(--ink); color: #FFFFFF; }
-
-/* Section 0: Full-Bleed Sculptural Brand Hero */
-.hero {
-  position: relative;
-  overflow: hidden;
-  background: #FFFFFF;
-  padding: 108px 0 104px;
-  text-align: center;
-}
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(#D5D5D0 1.1px, transparent 1.1px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 72% 68% at 50% 45%, rgba(0, 0, 0, 0.52) 0%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 45%, rgba(0, 0, 0, 0.52) 0%, transparent 100%);
-  pointer-events: none;
-}
-.hero::after {
-  content: "";
-  position: absolute;
-  top: 26%;
-  left: 50%;
-  width: 440px;
-  height: 440px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(215, 38, 30, 0.085) 0%, rgba(215, 38, 30, 0.025) 42%, transparent 72%);
-  pointer-events: none;
-  animation: auraFloat 7s ease-in-out infinite;
-}
-.hero .col {
-  position: relative;
-  z-index: 1;
-}
-@keyframes auraFloat {
-  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
-  50% { transform: translate(-50%, -48%) scale(1.12); opacity: 1; }
-}
-@keyframes letterSettle {
-  0% { transform: translateY(14px); opacity: 0.25; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-@keyframes dotStamp {
-  0% { transform: scale(0.72) translateY(-10px); }
-  55% { transform: scale(1.12) translateY(2px); }
-  100% { transform: scale(1) translateY(0); }
-}
-@keyframes dotRipple {
-  0% { transform: scale(1); opacity: 0.42; }
-  72% { transform: scale(2.35); opacity: 0; }
-  100% { transform: scale(2.35); opacity: 0; }
-}
-@keyframes inkDraw {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-.hero-kicker {
+.logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: "Space Mono", ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.26em;
-  padding: 5px 15px 5px 17px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--muted);
-  margin-bottom: 30px;
-}
-.hero-logo {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-size: 20px;
   font-weight: 700;
-  font-size: clamp(76px, 13vw, 152px);
-  line-height: 0.95;
-  letter-spacing: -0.045em;
-  margin-bottom: 32px;
-  user-select: none;
+  letter-spacing: -.02em;
 }
-.hero-logo .ch {
+.logo i {
   display: inline-block;
-  animation: letterSettle 0.58s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
-}
-.hero-dot {
-  position: relative;
-  display: inline-block;
-  width: 0.46em;
-  height: 0.46em;
+  width: 0.44em;
+  height: 0.44em;
   border-radius: 50%;
   background: var(--red);
-  margin: 0 0.04em;
-  cursor: pointer;
-  transform: translate(var(--mx, 0px), var(--my, 0px));
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease;
-  animation: dotStamp 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) 0.14s both;
+  margin: 0 0.05em;
+  transform: translateY(0.03em);
 }
-.hero-dot::before,
-.hero-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid var(--red);
-  pointer-events: none;
+.hd nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 14px;
+  font-weight: 700;
 }
-.hero-dot::before {
-  animation: dotRipple 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-.hero-dot::after {
-  animation: dotRipple 3.6s cubic-bezier(0.16, 1, 0.3, 1) 1.8s infinite;
-}
-.hero-dot.pop {
-  animation: dotStamp 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.hero-title {
-  font-size: clamp(23px, 3.2vw, 36px);
-  font-weight: 900;
-  line-height: 1.4;
-  margin-bottom: 16px;
-  letter-spacing: -0.02em;
-}
-.hero-title span {
-  position: relative;
-  display: inline-block;
-  color: var(--red);
-}
-.hero-title span::after {
+.hd nav a { position: relative; padding: 4px 0; white-space: nowrap; }
+.hd nav a::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 2px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(215, 38, 30, 0.28);
-  transform-origin: left center;
-  animation: inkDraw 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+  bottom: -2px;
+  height: 2px;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .25s var(--ease);
 }
-.hero-lead {
-  font-size: 16px;
-  color: var(--muted);
-  max-width: 620px;
-  margin: 0 auto 40px;
-}
-.hero-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.hero-dl {
-  appearance: none;
+.hd nav a:hover::after { transform: scaleX(1); }
+
+/* ── ボタン ── */
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 2px solid var(--red);
-  background: var(--red);
-  color: #FFFFFF;
-  font: inherit;
-  font-size: 15.5px;
-  font-weight: 800;
-  padding: 14px 30px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.18s ease;
+  padding: 13px 22px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: transform .18s var(--ease), box-shadow .22s var(--ease), background-color .15s var(--ease);
 }
-.dl-ic {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(31, 35, 40, .18); }
+.btn:active { transform: translateY(0); box-shadow: none; transition-duration: .06s; }
+.btn.ghost {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
 }
-.hero-dl:hover {
-  background: var(--red-hover);
-  border-color: var(--red-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(215, 38, 30, 0.26);
+.btn.ghost:hover { border-color: var(--ink); box-shadow: 0 6px 16px rgba(31, 35, 40, .07); }
+.btn.sm { padding: 9px 14px; font-size: 13px; border-radius: 8px; }
+.dl-ic { width: 15px; height: 15px; flex: none; }
+
+/* ── ヒーロー ── */
+.hero {
+  padding: 88px 0 40px;
 }
-.hero-dl:active { transform: translateY(0); }
-.hero-jump {
-  appearance: none;
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  align-items: center;
+  gap: 56px;
+}
+.who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 13.5px;
+  color: var(--sub);
+}
+.who b { color: var(--ink); font-size: 16px; }
+.who-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid #CCCCCC;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  padding: 14px 28px;
+  padding: 3px 10px;
   border-radius: 999px;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.hero-jump:hover { border-color: var(--ink); background: var(--soft); transform: translateY(-2px); }
+.hero h1 {
+  font-size: 46px;
+  line-height: 1.38;
+  margin: 18px 0 20px;
+  letter-spacing: -.02em;
+}
+.hero-sub {
+  max-width: 34em;
+  font-size: 15.5px;
+  line-height: 1.9;
+  color: var(--sub);
+}
+.hero-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 22px;
+  margin-top: 30px;
+}
+.hero-hint {
+  display: none;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.hero-hint.show { display: block; }
 .hero-status {
   display: none;
-  margin: 22px auto 0;
-  max-width: 580px;
-  padding: 10px 16px;
+  margin-top: 16px;
+  max-width: 44em;
+  padding: 12px 16px;
   border-radius: 10px;
-  border: 1.5px solid var(--ok);
-  background: #F2FAF4;
-  color: var(--ok);
+  background: var(--soft);
   font-size: 13.5px;
-  font-weight: 700;
+  line-height: 1.7;
+  color: var(--ink);
 }
 .hero-status.show { display: block; }
-.inapp-hint {
+
+/* ヒーロー右：静かな言葉のビフォーアフター舞台（装飾なし・1文だけ） */
+.hero-stage {
+  padding: 26px;
+  border-radius: 24px;
+  background: var(--tint);
+}
+.hero-card {
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 10px 28px rgba(31, 35, 40, .06), 0 1px 2px rgba(31, 35, 40, .04);
+}
+.hc-row + .hc-row {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+.hc-lbl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-bottom: 6px;
+}
+.hc-row.after .hc-lbl { color: var(--ink); }
+.hc-txt {
+  font-size: 14px;
+  line-height: 1.8;
+}
+.hc-row.before .hc-txt { color: var(--sub); }
+.ba-mark {
+  background: var(--red-mark);
+  color: var(--red);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+/* 概要3カード（ポートフォリオの .quick-row + .qcard.hit） */
+.quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 56px;
+}
+.qcard {
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qcard.hit { background: var(--tint-strong); }
+.qcard span {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 700;
+}
+.qcard b {
+  font-size: 16.5px;
+  line-height: 1.55;
+}
+
+/* ── セクション共通（ゆとりのある呼吸） ── */
+.sec { padding: 84px 0; }
+.sec-h { margin-bottom: 30px; }
+.sec-h h2 { font-size: 32px; line-height: 1.38; }
+.sec-h .lead { margin-top: 8px; }
+
+/* ── 比較セクション（ポートフォリオの .band 舞台） ── */
+.stage-band {
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--tint);
+}
+.stage-band.soft { background: var(--soft); }
+.seg-row {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.seg-btn {
+  flex: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .75);
+  color: var(--sub);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color .15s var(--ease), color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.seg-btn:hover { background: #fff; color: var(--ink); }
+.seg-btn.on {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(31, 35, 40, .14);
+}
+.change {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.change-col {
+  padding: 24px 26px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.change-col.before {
+  background: rgba(255, 255, 255, .64);
+}
+.change-col.after {
+  background: var(--bg);
+  box-shadow: 0 10px 28px rgba(31, 35, 40, .06), 0 1px 2px rgba(31, 35, 40, .04);
+}
+.change-lbl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sub);
+}
+.change-col.after .change-lbl { color: var(--ink); }
+.change-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.85;
+}
+.change-col.before .change-body { color: var(--sub); }
+.change-note {
+  margin-top: 16px;
+  padding-left: 4px;
+  font-size: 13.5px;
+  color: var(--sub);
+}
+
+/* ── 仕組みセクション（裸のタイポグラフィ） ── */
+.pr2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 48px;
+}
+.pr3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 36px;
+}
+.pr-item {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.pr-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-bottom: 8px;
+}
+.pr-item h3 {
+  font-size: 20px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+.pr-item p {
+  color: var(--sub);
+  font-size: 14.5px;
+  line-height: 1.85;
+}
+.pr-item a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rows { margin-top: 48px; }
+.row2 {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.row2 b { font-size: 15.5px; }
+.row2 span { color: var(--sub); font-size: 15px; }
+
+/* ── 0トークン検査デモ（1つのツール面としてまとめる） ── */
+.demo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.field-lbl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.field-lbl small { font-weight: 400; color: var(--sub); font-size: 12px; }
+.demo-ta {
+  width: 100%;
+  min-height: 112px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 16px;
+  line-height: 1.75;
+  resize: vertical;
+  box-shadow: 0 2px 8px rgba(31, 35, 40, .03);
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.demo-ta:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(31, 35, 40, .06);
+}
+.demo-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.demo-cmd {
+  font-size: 12.5px;
+  color: var(--sub);
+  background: var(--bg);
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-soft);
+}
+.demo-out {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 4px 16px rgba(31, 35, 40, .05);
+  border-left: 3px solid var(--ok);
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+.demo-out.flag { border-left-color: var(--red); }
+.demo-out-head { font-weight: 700; color: var(--ok); }
+.demo-out.flag .demo-out-head { color: var(--red); }
+.demo-out ul { margin-top: 8px; padding-left: 18px; list-style: disc; }
+.demo-out li { margin-top: 4px; color: var(--ink); }
+
+/* ── 導入セクション（ポートフォリオの .wcard 風） ── */
+.install-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.install-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 2px 10px rgba(31, 35, 40, .04);
+  transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
+}
+.install-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px rgba(31, 35, 40, .09);
+}
+.install-card.primary-card {
+  background: linear-gradient(180deg, var(--tint) 0%, #ffffff 42%);
+}
+.install-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-bottom: 10px;
+}
+.install-card h3 { font-size: 21px; margin-bottom: 8px; }
+.install-card p { font-size: 14.5px; color: var(--sub); line-height: 1.8; }
+
+.install-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 22px;
+}
+.dev-details { display: inline-block; }
+.dev-details summary {
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sub);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
+}
+.dev-details summary::-webkit-details-marker { display: none; }
+.dev-details[open] summary { color: var(--ink); }
+.dev-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.link-btn:hover { border-color: var(--ink); }
+
+.status-bar {
   display: none;
-  margin: 14px auto 0;
-  max-width: 460px;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+.status-bar.show { display: block; }
+.status-bar.err-bar { border-left: 3px solid var(--red); color: var(--red); }
+.manual-copy {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* カスタマイザ */
+.customizer {
+  display: none;
+  margin-top: 28px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.customizer.open { display: block; }
+.cust-group { margin-bottom: 26px; }
+.cust-lbl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 700;
+}
+.chip:hover { color: var(--ink); border-color: var(--line); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.add-row { display: flex; gap: 8px; margin-top: 12px; max-width: 520px; }
+.add-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 16px;
+}
+.add-row input:focus { outline: none; border-color: var(--ink); }
+.radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.r-opt {
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  cursor: pointer;
+  background: var(--bg);
+}
+.r-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.r-opt b { display: block; font-size: 14.5px; line-height: 1.5; }
+.r-opt small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--sub); }
+.r-opt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.toggle-copy b { display: block; font-size: 14.5px; }
+.toggle-copy small { display: block; font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+.switch { position: relative; display: inline-block; width: 44px; height: 24px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color .2s var(--ease);
+}
+.switch-track::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .2s var(--ease);
+}
+.switch input:checked + .switch-track { background: var(--ink); }
+.switch input:checked + .switch-track::before { transform: translateX(20px); }
+.cloud-picker { display: none; margin-top: 10px; }
+.cloud-picker.open { display: block; }
+.cloud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cloud-opt {
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.cloud-opt b { display: block; font-size: 13.5px; }
+.cloud-opt small { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; }
+.cloud-opt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.cust-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.preview-details { margin-top: 18px; }
+.preview-details summary { font-size: 13.5px; color: var(--sub); cursor: pointer; }
+.preview-pre {
+  margin-top: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg);
   font-size: 12.5px;
   line-height: 1.65;
-  color: var(--muted);
+  overflow-x: auto;
+  max-height: 300px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
-.inapp-hint.show { display: block; }
-/* Post-Download Blurred Modal */
+.how-block { margin-top: 52px; }
+
+/* ── 実績・更新履歴・記事 ── */
+.impact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 36px;
+}
+.imp-item {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.imp-num {
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.imp-cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--sub);
+}
+
+.tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 24px;
+}
+.tl-head h2 { font-size: 32px; line-height: 1.38; }
+.tl-row {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.tl-when { display: flex; align-items: center; gap: 10px; }
+.tl-when b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.tl-when time { color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tl-txt { color: var(--sub); }
+
+.arts a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.arts b { font-size: 16px; line-height: 1.5; }
+.arts span { grid-row: 2; color: var(--sub); font-size: 13px; }
+.arts i {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  font-style: normal;
+  color: var(--sub);
+  transition: transform .2s var(--ease), color .2s var(--ease);
+}
+.arts a:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.arts a:hover i { transform: translate(3px, -3px); color: var(--ink); }
+
+/* ── フッター（ポートフォリオの署名 + ブロックの子） ── */
+.ft { border-top: 1px solid var(--line); margin-top: 24px; }
+.ft-in {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 30px 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.ft-left { display: flex; flex-direction: column; gap: 8px; }
+.sign { display: inline-flex; align-items: center; gap: 8px; }
+.ft-pal { width: 18px; height: 14px; flex: none; }
+.ft-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ft-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ft-cmd {
+  background: var(--soft);
+  padding: 7px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+/* ── ダウンロード後モーダル ── */
 .dl-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 200;
-  display: flex;
+  z-index: 100;
+  display: none;
   align-items: center;
   justify-content: center;
-  padding: 18px;
-  background: rgba(17, 17, 17, 0.36);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.18s ease, visibility 0.18s ease;
+  padding: 20px;
+  background: rgba(31, 35, 40, .48);
 }
-.dl-modal-backdrop.open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
+.dl-modal-backdrop.open { display: flex; }
 .dl-modal {
   position: relative;
-  width: min(520px, 100%);
-  max-height: 100%;
+  width: min(480px, 100%);
+  max-height: 90vh;
   overflow-y: auto;
-  background: #FFFFFF;
-  border: 1px solid #E5E5E2;
+  padding: 28px;
   border-radius: 20px;
-  padding: 32px 32px 26px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
-  text-align: left;
-  transform: translateY(8px) scale(0.985);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.dl-modal-backdrop.open .dl-modal {
-  transform: translateY(0) scale(1);
+  background: var(--bg);
+  box-shadow: 0 24px 60px rgba(31, 35, 40, .22);
 }
 .dl-modal-close {
   position: absolute;
@@ -357,1750 +837,477 @@ a { color: inherit; text-decoration: none; }
   right: 16px;
   width: 34px;
   height: 34px;
-  border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s ease, color 0.14s ease;
+  border-radius: 8px;
+  color: var(--sub);
 }
 .dl-modal-close:hover { background: var(--soft); color: var(--ink); }
-.dl-modal-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-  padding-right: 28px;
-}
-.dl-modal-file::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--red);
-  flex: none;
-}
-.dl-modal-step {
-  margin-top: 6px;
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--muted);
-}
-.dl-modal-recopy {
-  display: none;
-  margin-top: 10px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1.5px solid #D4D4D0;
-  background: #FAFAF9;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.dl-modal-recopy.show { display: inline-flex; align-items: center; gap: 6px; }
-.manual-copy {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  font: inherit;
-}
-.dl-modal-recopy:hover { border-color: var(--ink); background: #FFFFFF; }
-.dl-modal-sep {
-  margin: 18px 0 20px;
-  border: 0;
-  border-top: 1px solid #ECECE8;
-}
-.dl-modal-hero {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.dl-modal-pal {
-  width: 72px;
-  height: 83px;
-  flex: none;
-  background: url("pal-bow.png") 0 0 / 200% 100% no-repeat;
-  image-rendering: pixelated;
-  animation: palBow 2.6s steps(1) infinite;
-}
-@keyframes palBow {
-  0%, 42% { background-position: 0 0; }
-  43%, 100% { background-position: 100% 0; }
-}
-.dl-modal h3 {
-  font-size: 21.5px;
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  line-height: 1.4;
-}
-.dl-modal-lead {
-  margin-top: 5px;
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--red);
-  line-height: 1.4;
-}
-.dl-modal-support-txt {
-  margin-top: 14px;
-  font-size: 14.5px;
-  line-height: 1.8;
-  color: var(--body);
-}
-.dl-modal-actions {
-  margin-top: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.dl-modal-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 15px 22px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--ink);
-  color: #FFFFFF;
-  font-size: 16px;
-  font-weight: 800;
-  text-decoration: none;
-  transition: background 0.14s ease, transform 0.14s ease;
-}
-.dl-modal-primary:hover { background: var(--red); transform: translateY(-1px); }
-.dl-modal-dismiss {
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.dl-modal-dismiss:hover { color: var(--ink); background: var(--soft); }
-@media (max-width: 520px) {
-  .dl-modal { padding: 26px 22px 20px; border-radius: 18px; }
-  .dl-modal-hero { gap: 14px; }
-  .dl-modal-pal { width: 60px; height: 69px; }
-  .dl-modal h3 { font-size: 18px; }
-  .dl-modal-lead { font-size: 16px; }
-  .dl-modal-support-txt { font-size: 14px; }
-  .dl-modal-primary { font-size: 15px; padding: 14px 18px; }
-}
+.dl-modal-file { font-size: 18px; font-weight: 700; padding-right: 36px; line-height: 1.45; }
+.dl-modal-step { margin-top: 10px; font-size: 14px; color: var(--sub); line-height: 1.75; }
+.dl-modal-recopy { display: none; margin-top: 12px; }
+.dl-modal-recopy.show { display: inline-flex; }
+.dl-modal-sep { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+.dl-modal-support-title { font-size: 15px; font-weight: 700; }
+.dl-modal-support-txt { margin-top: 6px; font-size: 13.5px; color: var(--sub); line-height: 1.75; }
+.dl-modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .dl-modal-backdrop, .dl-modal { transition: none !important; }
-  .dl-modal-pal { animation: none !important; background-position: 100% 0; }
-}
-.hero-meta {
-  margin-top: 28px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--muted);
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-}
-.hero-meta a {
-  color: inherit;
-  text-decoration: none;
-}
-.hero-meta a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero::after, .hero-logo .ch, .hero-dot, .hero-dot::before, .hero-dot::after, .hero-title span::after {
-    animation: none !important;
-  }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  html { scroll-behavior: auto; }
 }
 
-/* Full-Bleed Alternating Section Bands + Crisp Header/Body Separation */
-.band {
-  padding: 84px 0;
-  background: #FFFFFF;
-  border-top: 1px solid var(--line);
-}
-.band.tint {
-  background: #F8F8F7;
-}
-.sec-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 32px;
-  padding-bottom: 22px;
-  margin-bottom: 40px;
-  border-bottom: 1.5px solid var(--ink);
-}
-.sec-title-wrap {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-.sec-num {
-  font-family: "Space Mono", ui-monospace, monospace;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-}
-.sec-h {
-  font-size: 30px;
-  font-weight: 900;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-.sec-sub {
-  font-size: 14.5px;
-  color: var(--muted);
+@media (max-width: 960px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+  .hero-stage { padding: 20px; }
 }
 
-/* Section 1: nihongoとは (Plain Intro + Open 3-Column Editorial) */
-.about-lead {
-  font-size: 16px;
-  line-height: 1.95;
-  color: var(--ink);
-  padding-bottom: 32px;
-  margin-bottom: 34px;
-  border-bottom: 1px solid #DFDFDB;
-}
-@supports (word-break: auto-phrase) {
-  .use-item h3, .cap-box h3, .sec-h {
-    word-break: auto-phrase;
-  }
-}
-.use-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px;
-}
-.use-item {
-  padding-top: 4px;
-}
-.use-tag {
-  display: inline-block;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-.use-item h3 {
-  font-size: 17px;
-  font-weight: 900;
-  line-height: 1.5;
-  margin-bottom: 10px;
-  color: var(--ink);
-}
-.use-item p {
-  font-size: 14.5px;
-  line-height: 1.8;
-  color: var(--body);
-}
-
-/* Section 3: よくあるAIのズレ (Clean 3-Column Open Hairline Table, No Cards) */
-.drift-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.drift-table th {
-  text-align: left;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--muted);
-  padding: 0 18px 12px 0;
-  border-bottom: 1.5px solid var(--ink);
-}
-.drift-table th:last-child {
-  padding-right: 0;
-  color: var(--red-hover);
-}
-.drift-table td {
-  padding: 16px 18px 16px 0;
-  border-bottom: 1px solid #DFDFDB;
-  vertical-align: top;
-  font-size: 14px;
-  line-height: 1.75;
-}
-.drift-table tr:last-child td {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.drift-table td:first-child {
-  width: 22%;
-  font-weight: 900;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.drift-table td:nth-child(2) {
-  width: 39%;
-  color: var(--muted);
-}
-.drift-table td:last-child {
-  width: 39%;
-  padding-right: 0;
-  color: var(--ink);
-  font-weight: 700;
-}
-.m-lbl {
-  display: none;
-  font-size: 11.5px;
-  font-weight: 700;
-  margin-bottom: 2px;
-}
-
-/* Section 4: 4つの機能 (Crisp 2x2 Framed Feature Cards with Names & Specs) */
-.cap-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-.cap-box {
-  border: 1.5px solid #DCDCD8;
-  border-radius: 14px;
-  padding: 24px 24px 22px;
-  background: #FFFFFF;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-.cap-box:hover {
-  transform: translateY(-2px);
-  border-color: var(--ink);
-  box-shadow: 0 10px 26px rgba(17, 17, 17, 0.06);
-}
-.cap-box.accent {
-  border-color: #E7B9B6;
-  border-top: 3px solid var(--red);
-  padding-top: 22px;
-}
-.cap-box.accent:hover {
-  border-color: var(--red);
-}
-.cap-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-.cap-name {
-  font-family: "Space Grotesk", ui-sans-serif, sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  line-height: 1;
-}
-.cap-box.accent .cap-name {
-  color: var(--red-hover);
-}
-.cap-role {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  background: var(--soft);
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-.cap-box.accent .cap-role {
-  background: var(--warn-bg);
-  color: var(--red-hover);
-}
-.cap-box h3 {
-  font-size: 16px;
-  font-weight: 900;
-  line-height: 1.48;
-  margin-bottom: 7px;
-  color: var(--ink);
-}
-.cap-box p {
-  font-size: 14px;
-  color: var(--muted);
-  line-height: 1.75;
-}
-.cap-specs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid #EFEFED;
-}
-.cap-specs span {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--body);
-  background: #F6F6F4;
-  padding: 3px 9px;
-  border-radius: 6px;
-}
-.fit-list {
-  margin-top: 0;
-}
-.fit-row {
-  display: grid;
-  grid-template-columns: 36px 240px 1fr;
-  gap: 8px 18px;
-  align-items: baseline;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 14.5px;
-}
-.fit-row:first-child { padding-top: 4px; }
-.fit-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.fit-mark {
-  font-weight: 900;
-  font-size: 17px;
-  color: var(--ink);
-  text-align: center;
-}
-.fit-mark.best { color: var(--red); font-size: 19px; }
-.fit-mark.soft { color: #888888; }
-.fit-name {
-  font-weight: 800;
-  color: var(--ink);
-}
-.fit-desc {
-  color: var(--muted);
-  line-height: 1.65;
-}
-.demo-fold {
-  margin-top: 24px;
-}
-.demo-fold summary {
-  cursor: pointer;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-  display: inline-block;
-}
-.demo-fold summary:hover { color: var(--ink); }
-.term {
-  margin-top: 14px;
-  background: #141416;
-  color: #EAEAEA;
-  border-radius: 10px;
-  padding: 16px 18px;
-  font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.75;
-  overflow-x: auto;
-}
-.term .r { color: #FF7870; }
-.term .g { color: #6BE097; }
-.demo-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 14px;
-}
-.demo-grid label {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-bottom: 5px;
-}
-.demo-grid textarea {
-  width: 100%;
-  font: inherit;
-  font-size: 13.5px;
-  padding: 10px 12px;
-  border: 1.5px solid #CCCCCC;
-  border-radius: 8px;
-  resize: vertical;
-}
-.demo-out {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-left: 3px solid var(--ink);
-  font-size: 13.5px;
-  background: var(--soft);
-}
-.demo-out.flag {
-  border-left-color: var(--red);
-  background: var(--warn-bg);
-}
-
-/* Section 5: Install / Download 2 Options (2 Clean Action Cards) */
-.opt-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  margin-bottom: 20px;
-}
-.opt-card {
-  border: 1.5px solid #D8D8D8;
-  border-radius: 14px;
-  padding: 24px 24px 22px;
-  background: #FFFFFF;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-}
-.opt-card.featured {
-  border: 2px solid var(--ink);
-}
-.opt-card h3 {
-  font-size: 19px;
-  font-weight: 900;
-  margin-bottom: 6px;
-}
-.opt-card p {
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--muted);
-}
-.action-btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  font: inherit;
-  font-size: 14.5px;
-  font-weight: 800;
-  padding: 13px 16px;
-  border-radius: 12px;
-  cursor: pointer;
-  text-align: center;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.08s ease;
-}
-.action-btn:active { transform: translateY(1px); }
-.action-btn.primary {
-  background: var(--red);
-  border: 2.5px solid var(--red);
-  color: #FFFFFF;
-}
-.action-btn.primary:hover { background: var(--red-hover); border-color: var(--red-hover); }
-.action-btn.secondary {
-  background: #FFFFFF;
-  border: 2.5px solid var(--ink);
-  color: var(--ink);
-}
-.action-btn.secondary:hover { background: var(--soft); }
-.action-btn.secondary.open {
-  background: var(--ink);
-  color: #FFFFFF;
-}
-
-.quick-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px 16px;
-  padding-top: 6px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-.dev-details {
-  display: inline-block;
-}
-.dev-details > summary {
-  cursor: pointer;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-  list-style: none;
-  padding: 6px 0;
-  line-height: 1.5;
-}
-.dev-details > summary:hover { color: var(--ink); }
-.link-btn {
-  appearance: none;
-  border: 1.5px solid #CCCCCC;
-  background: #FFFFFF;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 6px 13px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.link-btn:hover { border-color: var(--ink); }
-
-.status-bar {
-  display: none;
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 700;
-  border: 2px solid var(--ok);
-  background: #F2FAF4;
-  color: var(--ok);
-}
-.status-bar.show { display: block; }
-.status-bar.err-bar {
-  border-color: var(--red);
-  background: var(--warn-bg);
-  color: var(--red-hover);
-}
-
-/* Customizer Drawer (hidden by default so initial page stays calm) */
-.customizer {
-  display: none;
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 2px solid var(--line);
-}
-.customizer.open { display: block; }
-.cust-group { margin-bottom: 20px; }
-.cust-lbl {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 14px;
-  font-weight: 800;
-  margin-bottom: 10px;
-  gap: 8px;
-}
-.cust-lbl span { font-size: 12.5px; font-weight: 500; color: var(--muted); }
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.chip {
-  appearance: none;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 2px solid #CCCCCC;
-  background: #FFFFFF;
-  color: var(--body);
-  cursor: pointer;
-}
-.chip.on {
-  border-color: var(--red);
-  color: var(--red-hover);
-  background: rgba(215, 38, 30, 0.08);
-}
-.add-row {
-  display: flex;
-  gap: 8px;
-}
-.add-row input {
-  flex: 1;
-  font: inherit;
-  font-size: 14px;
-  padding: 9px 12px;
-  border: 2px solid #CCCCCC;
-  border-radius: 10px;
-}
-.add-row input:focus { outline: none; border-color: var(--ink); }
-.add-row button {
-  appearance: none;
-  border: 2px solid var(--ink);
-  background: var(--ink);
-  color: #FFFFFF;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
-  padding: 9px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.radio-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.radio-grid.two { grid-template-columns: 1fr 1fr; }
-.r-opt {
-  border: 1.5px solid #D4D4D4;
-  border-radius: 10px;
-  padding: 11px 13px;
-  cursor: pointer;
-  display: block;
-}
-.r-opt input {
-  margin-right: 6px;
-  accent-color: var(--ink);
-}
-.r-opt.on { border-color: var(--ink); background: var(--soft); }
-.r-opt b { font-size: 13.5px; }
-.r-opt small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-/* Cloud Sync Toggle Switch + Provider Picker */
-.toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-}
-.toggle-copy b {
-  display: block;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.toggle-copy small {
-  display: block;
-  font-size: 12.5px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.switch {
-  position: relative;
-  width: 46px;
-  height: 26px;
-  flex-shrink: 0;
-}
-.switch input {
-  position: absolute;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  cursor: pointer;
-}
-.switch-track {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: #D0D0CE;
-  transition: background 0.16s ease;
-}
-.switch-track::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 0.16s ease;
-}
-.switch input:checked + .switch-track {
-  background: var(--ink);
-}
-.switch input:checked + .switch-track::after {
-  transform: translateX(20px);
-}
-.switch input:focus-visible + .switch-track {
-  outline: 2px solid var(--red);
-  outline-offset: 2px;
-}
-.cloud-picker {
-  display: none;
-  padding-top: 14px;
-}
-.cloud-picker.open {
-  display: block;
-}
-.cloud-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.cloud-opt {
-  appearance: none;
-  font: inherit;
-  border: 1.5px solid #D4D4D4;
-  border-radius: 10px;
-  background: #FFFFFF;
-  padding: 10px 10px;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.12s ease, background 0.12s ease;
-}
-.cloud-opt:hover { border-color: var(--ink); }
-.cloud-opt.on {
-  border-color: var(--ink);
-  background: var(--soft);
-}
-.cloud-opt b {
-  display: block;
-  font-size: 13.5px;
-  color: var(--ink);
-}
-.cloud-opt small {
-  display: block;
-  font-size: 11.5px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.cloud-note {
-  margin-top: 10px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.cust-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
-}
-.btn-dl {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 2.5px solid var(--red);
-  background: var(--red);
-  color: #FFFFFF;
-  font: inherit;
-  font-size: 15.5px;
-  font-weight: 900;
-  padding: 13px 22px;
-  border-radius: 12px;
-  cursor: pointer;
-}
-.btn-dl:hover { background: var(--red-hover); border-color: var(--red-hover); }
-.btn-outline {
-  appearance: none;
-  border: 2px solid var(--ink);
-  background: #FFFFFF;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 12px 16px;
-  border-radius: 12px;
-  cursor: pointer;
-}
-.btn-outline:hover { background: var(--soft); }
-
-.preview-details {
-  margin-top: 16px;
-}
-.preview-details summary {
-  cursor: pointer;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-}
-.preview-pre {
-  margin-top: 10px;
-  background: #141416;
-  color: #EAEAEA;
-  border-radius: 14px;
-  padding: 16px;
-  font-family: "Space Mono", ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-/* After-download calm explanation */
-.after-flow {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1.5px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-.after-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: baseline;
-}
-.after-row b {
-  color: var(--ink);
-  font-size: 13.5px;
-  white-space: nowrap;
-}
-
-.how-flow {
-  margin-top: 26px;
-  padding-top: 22px;
-  border-top: 1px solid #DFDFDB;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px 24px;
-}
-.how-item b {
-  display: block;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--ink);
-  margin-bottom: 6px;
-}
-.how-item p {
-  font-size: 13.5px;
-  line-height: 1.75;
-  color: var(--muted);
-}
-.how-item a {
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.how-item a:hover { color: var(--red-hover); }
-
-/* Section 6: 関連記事 (Horizontal Slide Carousel) */
-.rail-wrap {
-  position: relative;
-}
-.rail-head-ctrl {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.rail-btn {
-  appearance: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid #CCCCCC;
-  background: #FFFFFF;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.14s ease, background 0.14s ease;
-}
-.rail-btn:hover { border-color: var(--ink); background: var(--soft); }
-.articles-rail {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  padding-bottom: 10px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #D4D4D0 transparent;
-}
-.articles-rail::-webkit-scrollbar { height: 6px; }
-.articles-rail::-webkit-scrollbar-thumb { background: #D4D4D0; border-radius: 999px; }
-.art-card {
-  flex: 0 0 285px;
-  scroll-snap-align: start;
-  border: 1.5px solid #DCDCD8;
-  border-radius: 14px;
-  padding: 20px 22px;
-  background: #FFFFFF;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-.art-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--ink);
-  box-shadow: 0 10px 24px rgba(17, 17, 17, 0.06);
-}
-.art-site {
-  display: inline-block;
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  background: var(--soft);
-  padding: 2px 9px;
-  border-radius: 999px;
-  margin-bottom: 10px;
-}
-.art-card h3 {
-  font-size: 15px;
-  font-weight: 900;
-  line-height: 1.55;
-  color: var(--ink);
-  margin-bottom: 6px;
-}
-.art-card p {
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--muted);
-}
-.art-go {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.art-card:hover .art-go { color: var(--red-hover); }
-
-/* Quiet Record & Maker Note + Version Changelog inside Section 06 */
-.record-note {
-  margin-top: 32px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13.5px;
-  line-height: 1.75;
-  color: var(--body);
-}
-.record-note b {
-  color: var(--ink);
-  font-weight: 800;
-}
-.record-note a {
-  color: var(--body);
-  white-space: nowrap;
-  text-decoration: underline;
-  text-decoration-color: #CFCFCB;
-  text-underline-offset: 3px;
-}
-.record-note a:hover {
-  color: var(--ink);
-  text-decoration-color: var(--ink);
-}
-.changelog-box {
-  margin-top: 22px;
-  padding-top: 22px;
-  border-top: 1px solid #EAEAE6;
-}
-.changelog-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-bottom: 14px;
-}
-.changelog-head b {
-  font-size: 15px;
-  font-weight: 900;
-  color: var(--ink);
-}
-.changelog-head a {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-}
-.changelog-head a:hover { color: var(--ink); }
-.cl-row {
-  display: grid;
-  grid-template-columns: 56px 96px 1fr;
-  gap: 4px 14px;
-  align-items: baseline;
-  padding: 9px 0;
-  border-bottom: 1px solid #EFEFED;
-  font-size: 13.5px;
-  line-height: 1.65;
-}
-.cl-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.cl-ver {
-  font-family: "Space Mono", ui-monospace, monospace;
-  font-weight: 700;
-  color: var(--ink);
-}
-.cl-date {
-  font-family: "Space Mono", ui-monospace, monospace;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.cl-txt { color: var(--body); }
-
-/* Footer */
-.foot-wrap {
-  background: #FFFFFF;
-  border-top: 1px solid var(--line);
-}
-footer {
-  padding: 28px 0 44px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-.foot-top, .foot-biz {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
-.foot-biz {
-  padding-top: 14px;
-  border-top: 1px solid #EFEFED;
-  font-size: 13px;
-}
-.foot-biz a {
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.foot-biz a:hover { color: var(--red-hover); }
-footer code {
-  font-family: "Space Mono", ui-monospace, monospace;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-footer code b { color: var(--ink); }
-
-@media (max-width: 720px) {
-  .col { padding: 0 20px; }
-  .nav { padding: 14px 0; }
-  .nav-r a:not(.nav-gh):not(.nav-keep) { display: none; }
-  .hero { padding: 40px 0 44px; }
-  .hero-logo { font-size: 60px; }
-  .hero-title { font-size: 22.5px; text-wrap: balance; }
-  .hero-sub { font-size: 14.5px; line-height: 1.75; }
-  .hero-actions {
-    flex-direction: column;
-    align-items: stretch;
-    max-width: 310px;
-    margin: 26px auto 0;
-    gap: 10px;
-  }
-  .hero-dl, .hero-jump { width: 100%; justify-content: center; padding: 14px 20px; }
-  .hero-meta { margin-top: 22px; font-size: 12.5px; gap: 6px 14px; }
-  .band { padding: 48px 0; }
-  .sec-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding-bottom: 14px;
-    margin-bottom: 22px;
-  }
-  .sec-h { font-size: 22px; }
-  .sec-sub { font-size: 13.5px; }
-  .about-lead { font-size: 15px; line-height: 1.9; margin-bottom: 24px; padding-bottom: 24px; }
-  .cap-grid, .opt-pair, .demo-grid, .radio-grid, .radio-grid.two, .use-grid, .how-flow {
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 32px); }
+  .hd-in { height: 56px; }
+  .hd nav { gap: 14px; font-size: 13px; }
+  .nav-hide-sm { display: none; }
+  .hero { padding: 48px 0 28px; }
+  .hero h1 { font-size: 30px; line-height: 1.4; }
+  .hero-sub { font-size: 14.5px; }
+  .quick-row { grid-template-columns: 1fr; margin-top: 32px; gap: 12px; }
+  .sec { padding: 56px 0; }
+  .sec-h h2, .tl-head h2 { font-size: 25px; }
+  .stage-band { padding: 18px; border-radius: 18px; }
+  .change, .pr2, .pr3, .demo-grid, .install-pair, .radio-grid, .impact, .cloud-grid {
     grid-template-columns: 1fr;
   }
-  .cap-box, .opt-card { padding: 18px 18px; }
-  .add-row {
-    flex-direction: column;
-  }
-  .add-row button {
-    width: 100%;
-  }
-  .drift-table thead { display: none; }
-  .drift-table, .drift-table tbody, .drift-table tr, .drift-table td {
-    display: block;
-    width: 100% !important;
-  }
-  .drift-table tr {
-    padding: 14px 0;
-    border-bottom: 1px solid #DFDFDB;
-  }
-  .drift-table tr:first-child { padding-top: 0; }
-  .drift-table tr:last-child { border-bottom: 0; padding-bottom: 0; }
-  .drift-table td {
-    border-bottom: 0;
-    padding: 0;
-    white-space: normal !important;
-  }
-  .drift-table td:first-child {
-    font-size: 15.5px;
-    margin-bottom: 6px;
-  }
-  .drift-table td:nth-child(2) {
-    margin-bottom: 8px;
-  }
-  .m-lbl { display: block; color: var(--muted); }
-  .drift-table td:last-child .m-lbl { color: var(--red-hover); }
-  .use-grid { gap: 22px; }
-  .cap-grid { gap: 12px; }
-  .cloud-grid { grid-template-columns: 1fr 1fr; }
-  .fit-row { grid-template-columns: 26px 1fr; gap: 2px 10px; padding: 12px 0; }
-  .fit-desc { grid-column: 2; font-size: 13.5px; }
-  .record-note { font-size: 13px; line-height: 1.85; gap: 8px; }
-  .cl-row { grid-template-columns: 52px 1fr; gap: 2px 10px; padding: 9px 0; font-size: 13px; }
-  .cl-txt { grid-column: 1 / -1; }
-}
-@supports (word-break: auto-phrase) {
-  @media (max-width: 720px) {
-    .about-lead, .fit-desc, .drift-table td, .cap-box p, .use-item p { word-break: auto-phrase; }
-  }
+  .row2, .tl-row { grid-template-columns: 1fr; gap: 4px; }
+  .change-col, .install-card, .customizer { padding: 20px; }
+  .dl-modal { padding: 22px; }
 }
 </style>
 </head>
 <body>
-<div class="nav-wrap">
-  <div class="col">
-    <header class="nav">
-      <a class="slogo" href="#" aria-label="nihongo"><span aria-hidden="true">nih<i></i>ngo</span></a>
-      <nav class="nav-r" aria-label="ページ内メニュー">
-        <a href="#about">nihongoとは</a>
-        <a href="#fit">得意・不得意</a>
-        <a href="#capabilities">4つの機能</a>
-        <a class="nav-keep" href="#install">使ってみる</a>
-        <a class="nav-gh" href="https://github.com/AnIT012/nihongo" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </header>
+
+<header class="hd">
+  <div class="wrap hd-in">
+    <a class="logo" href="#top" aria-label="nihongo">nih<i></i>ngo</a>
+    <nav aria-label="主要メニュー">
+      <a href="#compare">比較</a>
+      <a href="#features">仕組み</a>
+      <a href="#demo">試す</a>
+      <a href="#install">導入</a>
+      <a href="#articles" class="nav-hide-sm">記事</a>
+      <a href="https://github.com/AnIT012/nihongo" target="_blank" rel="noopener">GitHub</a>
+    </nav>
   </div>
-</div>
+</header>
 
-<main>
-  <!-- 0. Hero（フルワイド・ブランドアニメーション） -->
-  <section class="hero" id="hero" aria-label="nihongo 概要">
-    <div class="col">
-      <div class="hero-kicker">JAPANESE AI GUARD</div>
-      <div class="hero-logo" role="img" aria-label="nihongo">
-        <span class="ch" aria-hidden="true" style="--d:0s">n</span><span class="ch" aria-hidden="true" style="--d:0.04s">i</span><span class="ch" aria-hidden="true" style="--d:0.08s">h</span><i class="hero-dot" id="hero-dot" aria-hidden="true" title="nihongo"></i><span class="ch" aria-hidden="true" style="--d:0.16s">n</span><span class="ch" aria-hidden="true" style="--d:0.2s">g</span><span class="ch" aria-hidden="true" style="--d:0.24s">o</span>
+<main id="top">
+  <!-- トップ -->
+  <section class="hero wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="who">
+          <b>nihongo</b>
+          <span class="who-pill"><i class="dot red" aria-hidden="true"></i>v3.4.0</span>
+          <span>GitHub ★415 · MIT · 無料</span>
+        </div>
+        <h1>AIの出力への手直しを、<wbr>減らそう。</h1>
+        <p class="hero-sub">過剰な敬語、直訳の言い回し、推敲時の意味ズレを抑え、会話で直した癖を自分のルールとして残せる日本語ガードです。外部依存ゼロ・データ送信なしで動きます。</p>
+        <div class="hero-act">
+          <button type="button" class="btn" id="btn-hero-dl">
+            <svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>導入ファイルを保存</span>
+          </button>
+          <button type="button" class="tlink" id="btn-hero-custom">設定して作る</button>
+          <a class="tlink" href="#demo">ブラウザで試す</a>
+        </div>
+        <p class="hero-hint" id="hero-inapp-hint">アプリ内ブラウザではファイル保存の代わりに、チャットへそのまま貼れる全文をコピーします。</p>
+        <div class="hero-status" id="hero-status" role="status" aria-live="polite"></div>
       </div>
-      <h1 class="hero-title">AIの出力への<span>手直し</span>を減らそう。</h1>
-      <p class="hero-lead">
-        過剰な敬語や意味のズレを防ぎ、自分の書き方を残せる日本語ガード。
-      </p>
-      <div class="hero-actions">
-        <button type="button" class="hero-dl" id="btn-hero-dl"><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>今すぐダウンロード</span></button>
-        <button type="button" class="hero-jump" id="btn-hero-custom">カスタマイズしてダウンロード</button>
+
+      <div class="hero-stage" aria-label="出力の変化の一例">
+        <div class="hero-card">
+          <div class="hc-row before">
+            <span class="hc-lbl"><i class="dot muted" aria-hidden="true"></i>そのままのAI出力</span>
+            <p class="hc-txt">資料は明日15時<span class="ba-mark">頃</span>までに<span class="ba-mark">ご送付いただけますと幸いです</span>。<span class="ba-mark">正本の版</span>は<span class="ba-mark">確かめ</span>済みです。</p>
+          </div>
+          <div class="hc-row after">
+            <span class="hc-lbl"><i class="dot red" aria-hidden="true"></i>nihongo v3.4</span>
+            <p class="hc-txt">資料は明日15時までに必ず送ってください。元のファイルのバージョンは確認済みです。</p>
+          </div>
+        </div>
       </div>
-      <p class="inapp-hint" id="hero-inapp-hint">※Xなどのアプリ内ブラウザでは、ボタンからAIチャット用の全文をコピーできます（ファイル保存はSafari / Chromeで開いてください）。</p>
-      <div class="hero-status" id="hero-status" role="status" aria-live="polite"></div>
-      <div class="hero-meta">
-        <span>v3.4.0</span>
-        <a href="https://github.com/AnIT012/nihongo/stargazers" target="_blank" rel="noopener">GitHub ★317</a>
-        <span>無料・登録不要</span>
-        <span>運営サーバー保存なし</span>
+    </div>
+
+    <div class="quick-row" aria-label="主な特徴">
+      <div class="qcard">
+        <span>導入のしかた</span>
+        <b>1ファイルをAIチャットへ貼るだけ</b>
+      </div>
+      <div class="qcard hit">
+        <span>トークン消費</span>
+        <b>常駐は約1,410字、検査は0トークン</b>
+      </div>
+      <div class="qcard">
+        <span>データの扱い</span>
+        <b>外部依存ゼロ・データ送信なし</b>
       </div>
     </div>
   </section>
 
-  <!-- 1. nihongoとは -->
-  <section class="band tint" id="about">
-    <div class="col">
-      <div class="sec-head">
-        <div class="sec-title-wrap">
-          <span class="sec-num">01</span>
-          <h2 class="sec-h">nihongoとは</h2>
-        </div>
-        <span class="sec-sub">使うと日々の文章がこう変わります</span>
+  <!-- 比較 -->
+  <section class="sec wrap" id="compare">
+    <div class="sec-h">
+      <h2>どう変わるか</h2>
+      <p class="lead">同じ依頼でも、AI特有の過剰な表現や意味のズレを抑えて書き直します。</p>
+    </div>
+
+    <div class="stage-band">
+      <div class="seg-row" role="tablist" aria-label="比較する文書の種類">
+        <button type="button" class="seg-btn on" role="tab" aria-selected="true" data-ba="ui">アプリUI</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-ba="tech">技術記事</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-ba="work">作業報告</button>
       </div>
 
-      <p class="about-lead">
-        nihongoは、ChatGPTやClaudeに読み込ませて使う「日本語のルールブック」です。<br>
-        AIが書きがちな硬すぎる敬語や頼んでいない約束を止め、自分の書き方を残したまま文章を整えられます。<br>
-        特別なアプリは要らず、ファイルを1つチャットに貼るだけで今日から使えます。
-      </p>
-
-      <div class="use-grid">
-        <div class="use-item">
-          <span class="use-tag">就活生・学生</span>
-          <h3>ESの下書きや連絡メールを<wbr>自分の言葉のまま整えます</h3>
-          <p>書いた経験を盛らず、表現の硬さやクセだけを直します。</p>
+      <div class="change">
+        <div class="change-col before">
+          <span class="change-lbl"><i class="dot muted" aria-hidden="true"></i>適用前（そのままのAI出力）</span>
+          <div class="change-body" id="ba-before"></div>
         </div>
-        <div class="use-item">
-          <span class="use-tag">仕事・普段の連絡</span>
-          <h3>メールやLINEを書き直さず<wbr>そのまま送れます</h3>
-          <p>高すぎる敬語や頼んでいない約束を止め、大事な日時や「必ず」の言い換えも防ぎます。</p>
-        </div>
-        <div class="use-item">
-          <span class="use-tag">AIをよく使う人</span>
-          <h3>毎回「もっと自然に」と<wbr>頼み直さなくて済みます</h3>
-          <p>会話で直した口調や苦手な言い回しを保存でき、ChatGPTでもClaudeでも同じ自分の書き方にそろえられます。</p>
+        <div class="change-col after">
+          <span class="change-lbl"><i class="dot red" aria-hidden="true"></i>適用後（nihongo v3.4）</span>
+          <div class="change-body" id="ba-after"></div>
         </div>
       </div>
+      <p class="change-note" id="ba-note"></p>
     </div>
   </section>
 
-  <!-- 2. 得意・不得意 -->
-  <section class="band" id="fit">
-    <div class="col">
-      <div class="sec-head">
-        <div class="sec-title-wrap">
-          <span class="sec-num">02</span>
-          <h2 class="sec-h">得意・不得意</h2>
-        </div>
-        <span class="sec-sub">用途ごとの対応目安</span>
+  <!-- 仕組み -->
+  <section class="sec wrap" id="features">
+    <div class="sec-h">
+      <h2>4つの仕組み</h2>
+      <p class="lead">普段のチャットからローカル開発環境まで、必要な範囲だけ選んで使えます。</p>
+    </div>
+
+    <div class="pr2">
+      <article class="pr-item">
+        <span class="pr-meta"><i class="dot" aria-hidden="true"></i>約1,410字・7項目</span>
+        <h3>Lite</h3>
+        <p>普段の返事や短い報告を整えます。毎回読み込んでもトークン消費を抑えられます。</p>
+      </article>
+      <article class="pr-item">
+        <span class="pr-meta"><i class="dot" aria-hidden="true"></i>場面別手引き 27本</span>
+        <h3>Full</h3>
+        <p>メール、ES、論文、技術記事、アプリUI、LPまで、該当する1本だけを読み込みます。</p>
+      </article>
+      <article class="pr-item">
+        <span class="pr-meta"><i class="dot red" aria-hidden="true"></i>Python標準ライブラリのみ</span>
+        <h3>Check</h3>
+        <p>日時・数字・「必ず」のズレやAI特有の言い回しを、AIを呼ばずに0トークンで検出します。</p>
+      </article>
+      <article class="pr-item">
+        <span class="pr-meta"><i class="dot" aria-hidden="true"></i>本人承認・4場面切替</span>
+        <h3>Personal</h3>
+        <p>会話で直した癖を確認後に残せます。DropboxやGoogle Driveで複数端末に同期できます。</p>
+      </article>
+    </div>
+
+    <ul class="rows">
+      <li class="row2">
+        <b>対応ツール</b>
+        <span>ChatGPT、Claude、Gemini、Claude Code、Codex、Cursor、Antigravityで使えます。</span>
+      </li>
+      <li class="row2">
+        <b>データと安全性</b>
+        <span>運営サーバーへの送信はありません。設定は端末または自分のクラウド同期フォルダに保存されます。なりすまし・詐欺文は断ります。</span>
+      </li>
+      <li class="row2">
+        <b>対象外の用途</b>
+        <span>小説や詩の創作、法的・医療的な最終判断の代行には向きません。</span>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ブラウザで試す -->
+  <section class="sec wrap" id="demo">
+    <div class="sec-h">
+      <h2>0トークン検査を試す</h2>
+      <p class="lead">編集前後の意味ズレやAI特有の表現を、ブラウザ内でそのまま検出します。</p>
+    </div>
+
+    <div class="stage-band soft">
+      <div class="seg-row" role="group" aria-label="例文の切り替え">
+        <button type="button" class="seg-btn on" data-preset="mail">メールの意味ズレ</button>
+        <button type="button" class="seg-btn" data-preset="ui">AI製UI・LP</button>
+        <button type="button" class="seg-btn" data-preset="tech">技術記事・翻訳調</button>
       </div>
 
-      <div class="fit-list" aria-label="分野ごとの対応目安">
-        <div class="fit-row">
-          <span class="fit-mark best" aria-label="得意">◎</span>
-          <span class="fit-name">メール・チャット・普段のやりとり</span>
-          <span class="fit-desc">敬語の段や距離感、LINE・Slackの文体まで整えます</span>
+      <div class="demo-grid">
+        <div>
+          <label class="field-lbl" for="demo-orig"><span>元のメモ</span><small>単体検査では空でも動きます</small></label>
+          <textarea class="demo-ta" id="demo-orig" rows="3">資料は明日15時までに必ず送ってください。</textarea>
         </div>
-        <div class="fit-row">
-          <span class="fit-mark best" aria-label="得意">◎</span>
-          <span class="fit-name">ES・自己PR・UI文言・お知らせ</span>
-          <span class="fit-desc">事実を盛らず場面ごとの型に合わせます</span>
-        </div>
-        <div class="fit-row">
-          <span class="fit-mark" aria-label="対応">○</span>
-          <span class="fit-name">記事・技術文書・企画書・議事録</span>
-          <span class="fit-desc">構成の整理や推敲と、数字や約束のズレ検出に対応します</span>
-        </div>
-        <div class="fit-row">
-          <span class="fit-mark" aria-label="対応">○</span>
-          <span class="fit-name">告知文・LP・紹介文</span>
-          <span class="fit-desc">AIっぽい抽象表現や根拠のない誇張を止めて整えます</span>
-        </div>
-        <div class="fit-row">
-          <span class="fit-mark soft" aria-label="補助まで">△</span>
-          <span class="fit-name">本格的な広告コピー・スライド作成</span>
-          <span class="fit-desc">日本語や構成の補助まで。売れる企画設計やデザインは対象外です</span>
-        </div>
-        <div class="fit-row">
-          <span class="fit-mark soft" aria-label="対象外">×</span>
-          <span class="fit-name">事実の創作・なりすまし・詐欺</span>
-          <span class="fit-desc">安全のため対応しません</span>
+        <div>
+          <label class="field-lbl" for="demo-draft"><span>AIが書いた文</span><small>自由に書き換えて試せます</small></label>
+          <textarea class="demo-ta" id="demo-draft" rows="3">恐れ入りますが、資料は明日15時頃までにご送付いただけますと幸いです。</textarea>
         </div>
       </div>
+
+      <div class="demo-act">
+        <button type="button" class="btn" id="btn-demo-check">検査する</button>
+        <code class="demo-cmd">nihongo-check diff orig.md draft.md</code>
+      </div>
+
+      <div class="demo-out" id="demo-out" role="status" aria-live="polite" style="display:none;"></div>
     </div>
   </section>
 
-  <!-- 3. よくあるAIのズレ -->
-  <section class="band tint" id="what">
-    <div class="col">
-      <div class="sec-head">
-        <div class="sec-title-wrap">
-          <span class="sec-num">03</span>
-          <h2 class="sec-h">よくあるAIのズレ</h2>
-        </div>
-        <span class="sec-sub">「きれいだけどそのまま出せない」主な原因</span>
-      </div>
-
-      <table class="drift-table">
-        <thead>
-          <tr>
-            <th>よくあるズレ</th>
-            <th>素のAIがやりがちなこと</th>
-            <th>nihongoの対処</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>ニュアンスが弱まる</td>
-            <td><span class="m-lbl">素のAI</span>「明日15時までに必ず」が「15時頃までにいただけますと幸いです」にぼやける</td>
-            <td><span class="m-lbl">nihongo</span>日時・数字・「必ず」の強さを変えず、ズレがあれば検出します</td>
-          </tr>
-          <tr>
-            <td>余計な約束が付く</td>
-            <td><span class="m-lbl">素のAI</span>「そちらに合わせます」「何でもお気軽に」など頼んでいない申し出を足す</td>
-            <td><span class="m-lbl">nihongo</span>依頼にない約束や理由は足さず、分からない所だけ空欄にします</td>
-          </tr>
-          <tr>
-            <td>距離感に合わない</td>
-            <td><span class="m-lbl">素のAI</span>同僚へのチャットが取引先並みに硬くなったり、目上へ砕けすぎたりする</td>
-            <td><span class="m-lbl">nihongo</span>相手と場面に合わせて敬語の高さをちょうどよく整えます</td>
-          </tr>
-          <tr>
-            <td>前置きとまとめが長い</td>
-            <td><span class="m-lbl">素のAI</span>相手の言葉を言い直してから本題に入り、最後に無難な感想を並べる</td>
-            <td><span class="m-lbl">nihongo</span>余計な前置きと言い直しを省き、頼まれた中身だけを返します</td>
-          </tr>
-          <tr>
-            <td>AI定番の表現になる</td>
-            <td><span class="m-lbl">素のAI</span>ESや紹介文が「革新的な」「大変有意義な」のようなテンプレ文に変わる</td>
-            <td><span class="m-lbl">nihongo</span>書いた事実だけを自然な言葉に整え、嫌いな表現は個人ルールで止めます</td>
-          </tr>
-        </tbody>
-      </table>
+  <!-- 導入 -->
+  <section class="sec wrap" id="install">
+    <div class="sec-h">
+      <h2>導入する</h2>
+      <p class="lead">セットアップ用ファイル（nihongo-setup.md）を普段のAIチャットへ添付して送るだけです。</p>
     </div>
-  </section>
 
-  <!-- 4. 4つの機能 -->
-  <section class="band" id="capabilities">
-    <div class="col">
-      <div class="sec-head">
-        <div class="sec-title-wrap">
-          <span class="sec-num">04</span>
-          <h2 class="sec-h">4つの機能</h2>
+    <div class="install-pair">
+      <div class="install-card primary-card">
+        <div>
+          <span class="install-tag"><i class="dot red" aria-hidden="true"></i>まずはここから</span>
+          <h3>標準設定で始める</h3>
+          <p>初期設定のまま保存します。すでに導入済みの方のv3.4への更新にもそのまま使えます。</p>
         </div>
-        <span class="sec-sub">普段の返事から大事な書類の確認まで</span>
-      </div>
-
-      <div class="cap-grid">
-        <div class="cap-box">
-          <div>
-            <div class="cap-head">
-              <span class="cap-name">Lite</span>
-              <span class="cap-role">普段のチャット用</span>
-            </div>
-            <h3>約1,400字で短い返事や雑談を整えます</h3>
-            <p>重くならずに効くため、スマホのChatGPTやClaudeの通常チャットでもそのまま使えます。</p>
-          </div>
-          <div class="cap-specs">
-            <span>スマホ・Web即対応</span>
-            <span>敬語1段下げ</span>
-          </div>
-        </div>
-
-        <div class="cap-box">
-          <div>
-            <div class="cap-head">
-              <span class="cap-name">Full</span>
-              <span class="cap-role">メール・ES・資料用</span>
-            </div>
-            <h3>27個の場面別手引きを必要な時だけ読み込みます</h3>
-            <p>メール・就活ES・論文・技術記事・事故報告・UI文言まで、相手と媒体の型に合わせます。</p>
-          </div>
-          <div class="cap-specs">
-            <span>27個の場面別手引き</span>
-            <span>必要な分だけ読込</span>
-          </div>
-        </div>
-
-        <div class="cap-box accent">
-          <div>
-            <div class="cap-head">
-              <span class="cap-name">Check</span>
-              <span class="cap-role">0トークン自動検査</span>
-            </div>
-            <h3>日時・数字・「必ず」のズレを自動で検出します</h3>
-            <p>Python標準ライブラリだけで動き、編集前後の意味ズレや避けたい表現を機械的に見つけます。</p>
-          </div>
-          <div class="cap-specs">
-            <span>0トークン実行</span>
-            <span>Claude Codeフック対応</span>
-          </div>
-        </div>
-
-        <div class="cap-box">
-          <div>
-            <div class="cap-head">
-              <span class="cap-name">Personal</span>
-              <span class="cap-role">会話で育つ個人ルール</span>
-            </div>
-            <h3>直した口調やNG表現を確認後に残せます</h3>
-            <p>普段・仕事・公式など4つの場面で切り替わり、DropboxやGoogle Driveで複数PCに同期でき、スマホからも参照できます。</p>
-          </div>
-          <div class="cap-specs">
-            <span>確認してから反映</span>
-            <span>4場面で自動切替</span>
-          </div>
+        <div>
+          <button type="button" class="btn" id="btn-quick-dl">
+            <svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>導入ファイルを保存</span>
+          </button>
         </div>
       </div>
 
-      <details class="demo-fold">
-        <summary>チェック機能をブラウザで試す ▾</summary>
-        <div class="term" aria-label="nihongo-check 実行例">
-          $ nihongo-check diff orig.md draft.md --scene formal<br>
-          <span class="r">- [確度・必須度] 「必須」表現が減少（1→0）</span><br>
-          <span class="r">- [程度・約束] 「頃」が増加（0→1）</span><br>
-          <span class="r">- [個人ルール] 避ける表現を検出: 「いただけますと幸いです」</span><br>
-          <span class="g">0 tokens / ローカル実行 / 追加パッケージ不要</span>
+      <div class="install-card">
+        <div>
+          <span class="install-tag"><i class="dot muted" aria-hidden="true"></i>細かく調整したい方向け</span>
+          <h3>自分のルールを入れて作る</h3>
+          <p>避けたい表現やよく使う場面、Dropboxなどの同期先を選んでから保存します。</p>
         </div>
-        <div class="demo-grid">
-          <div>
-            <label for="demo-orig">元のメモ</label>
-            <textarea id="demo-orig" rows="3">資料は明日15時までに必ず送ってください。</textarea>
-          </div>
-          <div>
-            <label for="demo-draft">AIが直した文</label>
-            <textarea id="demo-draft" rows="3">恐れ入りますが、資料は明日15時頃までにご送付いただけますと幸いです。</textarea>
-          </div>
+        <div>
+          <button type="button" class="btn ghost" id="btn-open-custom" aria-expanded="false" aria-controls="customizer">カスタマイズを開く</button>
         </div>
-        <div style="margin-top:10px;">
-          <button type="button" class="link-btn" id="btn-demo-check">今の文を検査する</button>
+      </div>
+    </div>
+
+    <div class="install-sub">
+      <button type="button" class="tlink" id="btn-copy-chat">チャット用ルールをコピー</button>
+      <details class="dev-details">
+        <summary>開発者・既存ユーザー向け</summary>
+        <div class="dev-links">
+          <button type="button" class="link-btn" id="btn-copy-npx">npx skills add AnIT012/nihongo をコピー</button>
+          <label class="link-btn" style="cursor:pointer;">
+            <span>既存の profile.md を読み込む</span>
+            <input type="file" id="import-profile" accept=".md,.txt" style="display:none;">
+          </label>
         </div>
-        <div class="demo-out" id="demo-out" style="display:none;"></div>
       </details>
     </div>
-  </section>
 
-  <!-- 5. nihongoを使ってみる -->
-  <section class="band tint" id="install">
-    <div class="col">
-      <div class="sec-head">
-        <div class="sec-title-wrap">
-          <span class="sec-num">05</span>
-          <h2 class="sec-h">nihongoを使ってみる</h2>
-        </div>
-        <span class="sec-sub">今のチャットに1ファイル貼るだけ</span>
-      </div>
+    <div class="status-bar" id="status-bar" role="status" aria-live="polite"></div>
 
-      <div class="opt-pair">
-        <div class="opt-card featured">
-          <div>
-            <h3>とりあえず入れてみる</h3>
-            <p>標準設定のまま始められます。導入済みの方の更新にも対応しています。</p>
-          </div>
-          <button type="button" class="action-btn primary" id="btn-quick-dl"><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>ファイルをダウンロード</span></button>
+    <!-- カスタマイザ -->
+    <div class="customizer" id="customizer">
+      <div class="cust-group">
+        <div class="cust-lbl">
+          <span>避ける表現を選ぶ</span>
+          <button type="button" class="tlink" id="btn-clear-ng">すべて外す</button>
         </div>
-        <div class="opt-card">
-          <div>
-            <h3>カスタマイズしてダウンロード</h3>
-            <p>避ける表現や場面、Dropboxなどの同期先を選んでからダウンロードします。</p>
-          </div>
-          <button type="button" class="action-btn secondary" id="btn-open-custom" aria-expanded="false" aria-controls="customizer">カスタマイズを開く</button>
+        <div class="chip-row" id="ng-chips"></div>
+        <div class="add-row">
+          <input type="text" id="custom-ng-input" placeholder="例：承知いたしました、いかがでしょうか" aria-label="避ける表現を追加">
+          <button type="button" class="btn ghost sm" id="btn-add-ng">追加する</button>
         </div>
       </div>
 
-      <div class="quick-links">
-        <button type="button" class="link-btn" id="btn-copy-chat">チャット用ルールをコピー</button>
-        <details class="dev-details">
-          <summary>開発者・既存ユーザー向け ▾</summary>
-          <div class="quick-links" style="margin-top:8px;">
-            <button type="button" class="link-btn" id="btn-copy-npx">npx skills add AnIT012/nihongo をコピー</button>
-            <label class="link-btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-              <span>既存の profile.md を読み込む</span>
-              <input type="file" id="import-profile" accept=".md,.txt" style="display:none;">
-            </label>
-          </div>
-        </details>
+      <div class="cust-group">
+        <div class="cust-lbl"><span>よく使う場面</span></div>
+        <div class="radio-grid" id="scene-radios">
+          <label class="r-opt on"><input type="radio" name="scene" value="common" checked><b>全場面バランス</b><small>普段のやりとりから仕事・就活まで幅広く使います</small></label>
+          <label class="r-opt"><input type="radio" name="scene" value="work"><b>仕事・開発・研究</b><small>Slack、PR、レポート、議事録に向いています</small></label>
+          <label class="r-opt"><input type="radio" name="scene" value="formal"><b>社外メール・就活ES・公式</b><small>目上の方、取引先、応募書類に向いています</small></label>
+          <label class="r-opt"><input type="radio" name="scene" value="casual"><b>LINE・SNS・普段のチャット</b><small>友人との連絡、X、メモ、雑談に向いています</small></label>
+        </div>
       </div>
 
-      <div class="status-bar" id="status-bar" role="status" aria-live="polite"></div>
-
-      <!-- Customizer Drawer -->
-      <div class="customizer" id="customizer">
-        <div class="cust-group">
-          <div class="cust-lbl">
-            避ける表現を選ぶ（空のままでもOK）
-            <button type="button" class="link-btn" id="btn-clear-ng" style="padding:3px 10px;font-size:12.5px;">すべて外す</button>
-          </div>
-          <div class="chip-row" id="ng-chips"></div>
-          <div class="add-row">
-            <input type="text" id="custom-ng-input" placeholder="例：承知いたしました、いかがでしょうか">
-            <button type="button" id="btn-add-ng">追加する</button>
-          </div>
-        </div>
-
-        <div class="cust-group">
-          <div class="cust-lbl">よく使う場面</div>
-          <div class="radio-grid two" id="scene-radios">
-            <label class="r-opt on"><input type="radio" name="scene" value="common" checked><b>全場面バランス（迷ったらこれ）</b><small>普段〜仕事・就活まで幅広く</small></label>
-            <label class="r-opt"><input type="radio" name="scene" value="work"><b>仕事・開発・研究</b><small>Slack・PR・レポート・議事録</small></label>
-            <label class="r-opt"><input type="radio" name="scene" value="formal"><b>社外メール・就活ES・公式</b><small>目上・取引先・応募書類</small></label>
-            <label class="r-opt"><input type="radio" name="scene" value="casual"><b>LINE・SNS・普段のチャット</b><small>友達・X・メモ・雑談</small></label>
+      <div class="cust-group">
+        <label class="toggle-row" for="sync-cloud-toggle">
+          <span class="toggle-copy">
+            <b>クラウド同期フォルダで複数端末と共有する</b>
+            <small id="sync-summary-text">オフ：このPCだけで使います</small>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="sync-cloud-toggle" role="switch" aria-controls="cloud-picker">
+            <span class="switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+        <div class="cloud-picker" id="cloud-picker">
+          <div class="cloud-grid" id="cloud-providers" role="radiogroup" aria-label="同期するクラウドサービス">
+            <button type="button" class="cloud-opt on" data-provider="dropbox" aria-pressed="true"><b>Dropbox</b><small>Dropbox/nihongo</small></button>
+            <button type="button" class="cloud-opt" data-provider="gdrive" aria-pressed="false"><b>Google Drive</b><small>Google Drive/nihongo</small></button>
+            <button type="button" class="cloud-opt" data-provider="icloud" aria-pressed="false"><b>iCloud Drive</b><small>iCloud Drive/nihongo</small></button>
+            <button type="button" class="cloud-opt" data-provider="onedrive" aria-pressed="false"><b>OneDrive</b><small>OneDrive/nihongo</small></button>
           </div>
         </div>
-
-        <div class="cust-group">
-          <label class="toggle-row" for="sync-cloud-toggle">
-            <span class="toggle-copy">
-              <b>Dropbox や Google Drive で複数端末と共有する</b>
-              <small id="sync-summary-text">オフ：このPCだけで使います</small>
-            </span>
-            <span class="switch">
-              <input type="checkbox" id="sync-cloud-toggle" role="switch" aria-controls="cloud-picker">
-              <span class="switch-track" aria-hidden="true"></span>
-            </span>
-          </label>
-          <div class="cloud-picker" id="cloud-picker">
-            <div class="cloud-grid" id="cloud-providers" role="radiogroup" aria-label="同期するクラウドサービス">
-              <button type="button" class="cloud-opt on" data-provider="dropbox" aria-pressed="true"><b>Dropbox</b><small>Dropbox/nihongo</small></button>
-              <button type="button" class="cloud-opt" data-provider="gdrive" aria-pressed="false"><b>Google Drive</b><small>Google Drive/nihongo</small></button>
-              <button type="button" class="cloud-opt" data-provider="icloud" aria-pressed="false"><b>iCloud Drive</b><small>iCloud Drive/nihongo</small></button>
-              <button type="button" class="cloud-opt" data-provider="onedrive" aria-pressed="false"><b>OneDrive</b><small>OneDrive/nihongo</small></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="cust-actions">
-          <button type="button" class="btn-dl" id="btn-custom-dl"><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>この設定でダウンロード</span></button>
-          <button type="button" class="btn-outline" id="btn-custom-copy">この設定をチャット用にコピー</button>
-        </div>
-
-        <details class="preview-details">
-          <summary>生成される nihongo-setup.md の中身を確認する</summary>
-          <pre class="preview-pre" id="setup-preview"></pre>
-        </details>
       </div>
 
-      <div class="how-flow" aria-label="使い方の3パターン">
-        <div class="how-item">
-          <b>今の会話で試したい方</b>
-          <p>ダウンロードしたファイルをチャットに添付（またはコピーして送信）するだけでその場から効きます。</p>
-        </div>
-        <div class="how-item">
-          <b>スマホ・Webで毎回効かせたい方</b>
-          <p>Claudeは<a href="https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip">スキル用ZIP（v3.4.0）</a>を「設定 → 機能 → スキル」に1回入れるとスマホにも同期されます。ChatGPTはコピー文をカスタム指示へ貼ります。</p>
-        </div>
-        <div class="how-item">
-          <b>PC開発ツールで全部入れたい方</b>
-          <p>Claude Code・Cursor・Antigravity等に添付して送ると、スキル登録・0トークン検査・クラウド同期まで対話で完了します。</p>
-        </div>
+      <div class="cust-actions">
+        <button type="button" class="btn" id="btn-custom-dl">
+          <svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>この設定でダウンロード</span>
+        </button>
+        <button type="button" class="btn ghost" id="btn-custom-copy">この設定をチャット用にコピー</button>
+      </div>
+
+      <details class="preview-details">
+        <summary>生成される nihongo-setup.md の中身を確認する</summary>
+        <pre class="preview-pre" id="setup-preview"></pre>
+      </details>
+    </div>
+
+    <div class="pr3 how-block" aria-label="環境別の使い方">
+      <div class="pr-item">
+        <span class="pr-meta">今すぐ試す</span>
+        <h3>チャットに添付する</h3>
+        <p>保存したファイルをチャット欄へ添付、またはコピーして送信するとその会話から適用されます。</p>
+      </div>
+      <div class="pr-item">
+        <span class="pr-meta">スマホ・Webで毎回使う</span>
+        <h3>設定欄に登録する</h3>
+        <p>Claudeは<a href="https://github.com/AnIT012/nihongo/releases/latest/download/nihongo.zip">スキル用ZIP（v3.4.0）</a>を「設定 → 機能 → スキル」へ登録するとスマホにも同期されます。ChatGPTはカスタム指示へ貼ります。</p>
+      </div>
+      <div class="pr-item">
+        <span class="pr-meta">PC開発ツール</span>
+        <h3>自動検査まで一括導入する</h3>
+        <p>Claude Code・Cursor・Antigravityへファイルを渡すと、確認を挟みながらスキル登録と0トークン検査まで完了します。</p>
       </div>
     </div>
   </section>
 
-  <!-- 6. 関連記事（横スライド） -->
-  <section class="band" id="articles">
-    <div class="col">
-      <div class="sec-head">
-        <div class="sec-title-wrap">
-          <span class="sec-num">06</span>
-          <h2 class="sec-h">関連記事・リンク</h2>
-        </div>
-        <div class="rail-head-ctrl">
-          <span class="sec-sub">設計の裏側や開発の経緯</span>
-          <button type="button" class="rail-btn" id="rail-prev" aria-label="前の記事へ">‹</button>
-          <button type="button" class="rail-btn" id="rail-next" aria-label="次の記事へ">›</button>
-        </div>
+  <!-- 実績 -->
+  <section class="sec wrap" id="impact">
+    <div class="sec-h">
+      <h2>実績</h2>
+      <p class="lead">自分で測れた数字だけを載せています。</p>
+    </div>
+    <div class="impact">
+      <div class="imp-item">
+        <b class="imp-num">★415</b>
+        <span class="imp-cap"><i class="dot red" aria-hidden="true"></i>GitHub スター（2026年12月時点・MIT）</span>
       </div>
-
-      <div class="rail-wrap">
-        <div class="articles-rail" id="articles-rail">
-          <a class="art-card" href="https://zenn.dev/anit/articles/e2bb5150783bf9" target="_blank" rel="noopener">
-            <div>
-              <span class="art-site">Zenn</span>
-              <h3>AIの日本語が自然な今、日本語スキルに「意味ズレを防ぐ」仕組みを足した話</h3>
-              <p>0トークン検査やHITL個人ルールなど、v3系の技術設計を詳しく書いています。</p>
-            </div>
-            <span class="art-go">記事を読む →</span>
-          </a>
-
-          <a class="art-card" href="https://note.com/anitt/n/n0fab23d6f5ea" target="_blank" rel="noopener">
-            <div>
-              <span class="art-site">note</span>
-              <h3>ChatGPTやClaudeの「上出来だけどそのまま使えない」を減らす日本語ガードを作った話</h3>
-              <p>普段のやりとりやES・メールでの困りごとから開発した経緯をまとめています。</p>
-            </div>
-            <span class="art-go">記事を読む →</span>
-          </a>
-
-          <a class="art-card" href="https://github.com/AnIT012/nihongo" target="_blank" rel="noopener">
-            <div>
-              <span class="art-site">GitHub</span>
-              <h3>AnIT012/nihongo（ソースコード・リリース）</h3>
-              <p>MITライセンス・外部依存ゼロ。検証の記録や署名付きZIPも公開しています。</p>
-            </div>
-            <span class="art-go">リポジトリを見る →</span>
-          </a>
-
-          <a class="art-card" href="https://x.com/sincostansinhk" target="_blank" rel="noopener">
-            <div>
-              <span class="art-site">X</span>
-              <h3>アップデート・検証の記録（@sincostansinhk）</h3>
-              <p>新しい改善や使い勝手の気づきを日々発信しています。</p>
-            </div>
-            <span class="art-go">Xを見る →</span>
-          </a>
-        </div>
+      <div class="imp-item">
+        <b class="imp-num">3モデル検証</b>
+        <span class="imp-cap"><i class="dot" aria-hidden="true"></i>Gemini・Claude Opus・Sonnetで比較</span>
       </div>
-
-      <div class="record-note" aria-label="公開からの経過と制作者">
-        <p><b>公開から8日（2026-11-24 時点）</b>：<a href="https://github.com/AnIT012/nihongo/stargazers" target="_blank" rel="noopener">GitHub ★317</a> ／ <a href="https://x.com/sincostansinhk" target="_blank" rel="noopener">X で36万回表示</a> ／ <a href="https://github.com/AnIT012/nihongo/issues?q=is%3Aissue" target="_blank" rel="noopener">利用者からの報告22件</a>・<a href="https://github.com/AnIT012/nihongo/pulls?q=is%3Apr+is%3Amerged" target="_blank" rel="noopener">修正の提供6件</a></p>
-        <p><b>作った人</b>：AnIT（20歳・CS専攻） ／ <a href="https://ofuse.me/754edfb1" target="_blank" rel="noopener">開発維持を応援する（OFUSE・100円〜・任意）</a></p>
-      </div>
-
-      <div class="changelog-box" id="changelog" aria-label="更新履歴">
-        <div class="changelog-head">
-          <b>更新履歴（v1.0〜v3.4）</b>
-          <a href="https://github.com/AnIT012/nihongo/blob/main/CHANGELOG.md" target="_blank" rel="noopener">細かな修正も含めてすべて見る（GitHub）→</a>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v3.4</span>
-          <span class="cl-date">2026-12-30</span>
-          <span class="cl-txt">アプリUI文言（体言止め・常体の排除、用途先出し、動詞ボタン、空状態・エラー・通知の型）とLPコピーを強化。論文・技術記事の論証と翻訳調比喩・空句・ダッシュの0トークン検出も追加（ALWAYS.mdの文字数増加なし）。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v3.3</span>
-          <span class="cl-date">2026-12-30</span>
-          <span class="cl-txt">Lite（ALWAYS.md / WEB.md）を7項目・約1,400字へ約27%軽量化し、短い主語直後の読点や細切れ文を抑制。論文・技術記事・事故報告の専用手引き3本を追加し、Gemini・Claude Opus・Sonnetの3モデルで検証。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v3.2</span>
-          <span class="cl-date">2026-12-24</span>
-          <span class="cl-txt">「正本」「版」「枝」のようなAI特有の言葉を減らすルールを追加。Claude Code と Codex では、ファイルに書き込む前と返事の終わりにプログラムで検査。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v3.1</span>
-          <span class="cl-date">2026-11-24</span>
-          <span class="cl-txt">公式サイトと1ファイル導入を公開。承認制の受信箱、依存ゼロのローカルMCP、クラウド同期フォルダ対応、Windows・同期周りの安定化（v3.1.1）を追加。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v3.0</span>
-          <span class="cl-date">2026-11-23</span>
-          <span class="cl-txt">Lite / Full を約55%軽量化。4場面＋NG管理の個人設定（Personal）と、0トークン検査（nihongo-check）を追加。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v2.3</span>
-          <span class="cl-date">2026-11-18</span>
-          <span class="cl-txt">自分の文から口調を覚える書き方メモ、なりすまし・詐欺文の拒否、書き言葉ガイド、署名付き配布を追加。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v2.2</span>
-          <span class="cl-date">2026-11-18</span>
-          <span class="cl-txt">余計な読点を減らす自動スクリプトを追加し、Lite（言い方調整）と Full（文章の組み立て）の役割を整理。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v2.1</span>
-          <span class="cl-date">2026-11-18</span>
-          <span class="cl-txt">見出し・件名の手引きを追加。Issue 報告を受けて伏字保護、時刻や単位の照合、回帰テストを強化。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v2.0</span>
-          <span class="cl-date">2026-11-17</span>
-          <span class="cl-txt">普段の返事にも毎回使える軽量版（Lite）を追加し、場面別の手引き（Full）との2本立てに刷新。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v1.4</span>
-          <span class="cl-date">2026-11-17</span>
-          <span class="cl-txt">書き手が意図した強調や説明表現を残すルールと、技術文書で見出し・箇条書きを優先する判断を追加。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v1.3</span>
-          <span class="cl-date">2026-11-17</span>
-          <span class="cl-txt">長文（3段落・300字以上）の文と文のつながりルールと、字数埋めの作り話を防ぐルールを追加。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v1.2</span>
-          <span class="cl-date">2026-11-17</span>
-          <span class="cl-txt">推敲の最後に数字・否定などの意味ズレを検出し、壊れた文だけを原文へ戻す自動スクリプトを追加。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v1.1</span>
-          <span class="cl-date">2026-11-17</span>
-          <span class="cl-txt">技術文書の点検手順、推敲時の原文照合チェック、比較検証の記録を追加。</span>
-        </div>
-        <div class="cl-row">
-          <span class="cl-ver">v1.0</span>
-          <span class="cl-date">2026-11-17</span>
-          <span class="cl-txt">最初の公開。場面別の日本語ガイドと、自然な日本語へ整える基本ルールを公開。</span>
-        </div>
+      <div class="imp-item">
+        <b class="imp-num">約27%軽量化</b>
+        <span class="imp-cap"><i class="dot" aria-hidden="true"></i>Lite常駐ルールを7項目・約1,410字へ</span>
       </div>
     </div>
+  </section>
+
+  <!-- 更新履歴 -->
+  <section class="sec wrap" id="changelog">
+    <div class="tl-head">
+      <h2>主な更新履歴</h2>
+      <a class="tlink" href="https://github.com/AnIT012/nihongo/blob/main/CHANGELOG.md" target="_blank" rel="noopener">すべての履歴を見る（GitHub）</a>
+    </div>
+    <ol>
+      <li class="tl-row">
+        <span class="tl-when"><i class="dot red" aria-hidden="true"></i><b>v3.4</b><time>2026-12-30</time></span>
+        <span class="tl-txt">アプリUI文言とLPコピーの手引きを強化しました。論文・技術記事の論証チェックと、翻訳調の空句・ダッシュの0トークン検出を追加しています。</span>
+      </li>
+      <li class="tl-row">
+        <span class="tl-when"><i class="dot muted" aria-hidden="true"></i><b>v3.3</b><time>2026-12-30</time></span>
+        <span class="tl-txt">Lite（ALWAYS.md / WEB.md）を7項目・約1,410字へ約27%軽量化し、短い主語直後の読点や細切れ文を抑えました。論文・技術記事・事故報告の手引き3本を追加しています。</span>
+      </li>
+      <li class="tl-row">
+        <span class="tl-when"><i class="dot muted" aria-hidden="true"></i><b>v3.2</b><time>2026-12-24</time></span>
+        <span class="tl-txt">「正本」「版」「枝」のようなAI特有の言い換えを抑えるルールを追加し、Claude CodeとCodexのフックによる自動検査に対応しました。</span>
+      </li>
+      <li class="tl-row">
+        <span class="tl-when"><i class="dot muted" aria-hidden="true"></i><b>v3.1</b><time>2026-11-24</time></span>
+        <span class="tl-txt">公式サイトと1ファイル導入を公開しました。承認制の受信箱、依存ゼロのローカルMCP、クラウド同期フォルダに対応しています。</span>
+      </li>
+      <li class="tl-row">
+        <span class="tl-when"><i class="dot muted" aria-hidden="true"></i><b>v3.0</b><time>2026-11-23</time></span>
+        <span class="tl-txt">4場面＋NG管理の個人設定（Personal）と、0トークン検査（nihongo-check）を追加しました。</span>
+      </li>
+      <li class="tl-row">
+        <span class="tl-when"><i class="dot muted" aria-hidden="true"></i><b>v2.0</b><time>2026-11-17</time></span>
+        <span class="tl-txt">普段の返事にも毎回使える軽量版（Lite）と、場面別手引き（Full）の2本立てに構成を刷新しました。</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 記事 -->
+  <section class="sec wrap" id="articles">
+    <div class="sec-h">
+      <h2>書いた記事・リンク</h2>
+      <p class="lead">設計の背景や開発の記録です。</p>
+    </div>
+    <ul class="arts">
+      <li>
+        <a href="https://zenn.dev/anit/articles/e2bb5150783bf9" target="_blank" rel="noopener">
+          <b>AIの日本語が自然な今、日本語スキルに「意味ズレを防ぐ」仕組みを足した話</b>
+          <span>Zenn · 0トークン検査や本人承認の個人ルールなど、v3系の技術設計</span>
+          <i aria-hidden="true">↗</i>
+        </a>
+      </li>
+      <li>
+        <a href="https://note.com/anitt/n/n0fab23d6f5ea" target="_blank" rel="noopener">
+          <b>ChatGPTやClaudeの「上出来だけどそのまま使えない」を減らす日本語ガードを作った話</b>
+          <span>note · 普段のやりとりやES・メールでの困りごとから開発した経緯</span>
+          <i aria-hidden="true">↗</i>
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/AnIT012/nihongo" target="_blank" rel="noopener">
+          <b>AnIT012/nihongo（ソースコード・署名付きリリース）</b>
+          <span>GitHub · MITライセンス・外部依存ゼロ・検証の記録</span>
+          <i aria-hidden="true">↗</i>
+        </a>
+      </li>
+      <li>
+        <a href="https://x.com/sincostansinhk" target="_blank" rel="noopener">
+          <b>アップデート・検証の記録（@sincostansinhk）</b>
+          <span>X · 改善の検証結果や更新の告知</span>
+          <i aria-hidden="true">↗</i>
+        </a>
+      </li>
+    </ul>
   </section>
 </main>
 
-<div class="foot-wrap">
-  <div class="col">
-    <footer>
-      <div class="foot-top">
-        <span>MIT License — データはすべてあなたの端末・クラウドに保存されます</span>
-        <code>npx skills add <b>AnIT012/nihongo</b></code>
+<footer class="ft">
+  <div class="wrap ft-in">
+    <div class="ft-left">
+      <span class="sign">
+        <svg class="ft-pal" viewBox="0 0 12 9" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="5" y="0" width="2" height="1" fill="#2da44e"/><rect x="4" y="1" width="1" height="1" fill="#2da44e"/>
+          <rect x="2" y="2" width="8" height="6" fill="#e2606e"/>
+          <rect x="2" y="6" width="1" height="1" fill="#ffb0bb"/><rect x="9" y="6" width="1" height="1" fill="#ffb0bb"/>
+          <rect x="3" y="4" width="1" height="2" fill="#1f2328"/><rect x="8" y="4" width="1" height="2" fill="#1f2328"/>
+          <rect x="3" y="8" width="1" height="1" fill="#b4404d"/><rect x="8" y="8" width="1" height="1" fill="#b4404d"/>
+        </svg>
+        <span>nihongo — MIT License · 制作：AnIT · データはすべて自分の端末・クラウドに保存されます</span>
+      </span>
+      <div class="ft-links">
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSdub3SihSvTguflQWWttOQUnLvWf_QerZ4r2SNfMO4tYD6ACg/viewform" target="_blank" rel="noopener">チーム・企業向け導入相談</a>
+        <a href="https://ofuse.me/754edfb1" target="_blank" rel="noopener">開発を応援する（OFUSE・任意）</a>
+        <a href="https://x.com/sincostansinhk" target="_blank" rel="noopener">X</a>
+        <a href="https://github.com/AnIT012/nihongo" target="_blank" rel="noopener">GitHub</a>
       </div>
-      <div class="foot-biz">
-        <span>チーム・企業向けの自社専用ルール設計や導入相談</span>
-        <span>
-          <a href="https://docs.google.com/forms/d/e/1FAIpQLSdub3SihSvTguflQWWttOQUnLvWf_QerZ4r2SNfMO4tYD6ACg/viewform" target="_blank" rel="noopener">お問い合わせフォーム</a>
-          ／
-          <a href="https://x.com/sincostansinhk" target="_blank" rel="noopener">X (@sincostansinhk)</a>
-        </span>
-      </div>
-    </footer>
+    </div>
+    <code class="ft-cmd">npx skills add AnIT012/nihongo</code>
   </div>
-</div>
+</footer>
 
 <div class="dl-modal-backdrop" id="dl-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dl-modal-title" aria-hidden="true">
   <div class="dl-modal">
@@ -2109,24 +1316,68 @@ footer code b { color: var(--ink); }
     </button>
     <div class="dl-modal-file" id="dl-modal-file" role="status">nihongo-setup.md を保存しました</div>
     <p class="dl-modal-step" id="dl-modal-step">そのまま ChatGPT・Claude・Cursor などのチャット欄に添付して送るだけで使えます。</p>
-    <button type="button" class="dl-modal-recopy" id="dl-modal-recopy">チャット用ルールをもう一度コピー</button>
+    <button type="button" class="btn ghost sm dl-modal-recopy" id="dl-modal-recopy">チャット用ルールをもう一度コピー</button>
     <hr class="dl-modal-sep">
-    <div class="dl-modal-hero">
-      <div class="dl-modal-pal" role="img" aria-label="お辞儀するキャラクター"></div>
-      <div>
-        <h3 id="dl-modal-title">もし役に立ったら、<br>応援お願いします！</h3>
-        <p class="dl-modal-lead">100円からできます！</p>
-      </div>
-    </div>
-    <p class="dl-modal-support-txt">20歳の大学生が個人で開発・維持しています。本体はずっと無料のまま使えるので、開発環境の維持に少しだけ力を貸してもらえると嬉しいです（クレカ・Apple Pay・Google Pay対応／会員登録不要）。</p>
+    <h3 class="dl-modal-support-title" id="dl-modal-title">開発の維持について（任意）</h3>
+    <p class="dl-modal-support-txt">nihongoは個人がMITライセンスで無料公開・維持しています。もし役に立ったと感じたら、OFUSE（100円〜・会員登録不要）で開発環境の維持を応援いただけると助かります。</p>
     <div class="dl-modal-actions">
-      <a class="dl-modal-primary" href="https://ofuse.me/754edfb1" target="_blank" rel="noopener">OFUSEで応援する（100円〜）→</a>
-      <button type="button" class="dl-modal-dismiss" id="dl-modal-dismiss">閉じる</button>
+      <a class="btn" href="https://ofuse.me/754edfb1" target="_blank" rel="noopener">OFUSEで応援する</a>
+      <button type="button" class="btn ghost" id="dl-modal-dismiss">閉じる</button>
     </div>
   </div>
 </div>
 
 <script>
+const BA_CASES = {
+  ui: {
+    before: '<span>AIがあなたの習慣を<span class="ba-mark">最適化します！</span></span><span>空状態：記録がありません。<span class="ba-mark">新しい項目を作成</span></span><span>確認：<span class="ba-mark">続行してもよろしいですか？</span>［実行］</span>',
+    after: '<span>毎日の記録をあとから見返せます。</span><span>空状態：まだ記録がありません。最初の1件を追加するとここに並びます。</span><span>確認：この記録を削除しますか？［削除する］</span>',
+    note: 'ui-copy.md：体言止め・常体の混在を直し、用途を先に書いて動詞ボタンに揃えました。'
+  },
+  tech: {
+    before: '<span>本手法は<span class="ba-mark">単なる</span>高速化<span class="ba-mark">にとどまらず</span>、キャッシュ設計の課題を<span class="ba-mark">正面から扱い</span>、パフォーマンスを向上<span class="ba-mark">——</span>開発体験を<span class="ba-mark">再定義</span>します。</span>',
+    after: '<span>入力サイズを事前に絞ることで、応答時間を平均420msから140msへ短縮しました。変更範囲はキャッシュ層のみです。</span>',
+    note: 'technical-writing.md：空句やダッシュを外し、手段・結果・範囲を具体値で示しました。'
+  },
+  work: {
+    before: '<span>本日のデプロイについて<span class="ba-mark">共有させていただきます</span>。18時〜18時30分の間は変更を<span class="ba-mark">控えていただけますと幸いです</span>。<span class="ba-mark">正本の版</span>は<span class="ba-mark">確かめ</span>済みです。</span>',
+    after: '<span>本日18時のリリースは予定どおり実施します。18時〜18時30分は本番への変更を控えてください。元のファイルのバージョンは確認済みです。</span>',
+    note: 'ALWAYS.md：過剰な敬語とAI特有の言い換え（正本・版・確かめ）を普段の言葉へ戻しました。'
+  }
+};
+
+function renderBa(key) {
+  const item = BA_CASES[key] || BA_CASES.ui;
+  document.getElementById('ba-before').innerHTML = item.before;
+  document.getElementById('ba-after').innerHTML = item.after;
+  document.getElementById('ba-note').textContent = item.note;
+  document.querySelectorAll('[data-ba]').forEach(btn => {
+    const on = btn.dataset.ba === key;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-selected', String(on));
+  });
+}
+
+document.querySelectorAll('[data-ba]').forEach(btn => {
+  btn.addEventListener('click', () => renderBa(btn.dataset.ba));
+});
+renderBa('ui');
+
+const DEMO_PRESETS = {
+  mail: {
+    orig: '資料は明日15時までに必ず送ってください。',
+    draft: '恐れ入りますが、資料は明日15時頃までにご送付いただけますと幸いです。'
+  },
+  ui: {
+    orig: '',
+    draft: '次世代の記録体験を再定義。シームレスに圧倒的な成果を出します。続行してもよろしいですか？'
+  },
+  tech: {
+    orig: '元のファイルのバージョンを確認してください。',
+    draft: '正本の版を確かめてください。この仕組みは課題を正面から扱い——多角的に深掘りします。'
+  }
+};
+
 const DEFAULT_NGS = [
   'いただけますと幸いです',
   '恐れ入りますが',
@@ -2394,6 +1645,7 @@ const dlModalRecopy = document.getElementById('dl-modal-recopy');
 const dlModalCloseBtn = document.getElementById('dl-modal-close');
 const dlModalDismissBtn = document.getElementById('dl-modal-dismiss');
 let lastFocusedBeforeModal = null;
+
 function openDownloadModal() {
   lastFocusedBeforeModal = document.activeElement;
   dlModalBackdrop.classList.add('open');
@@ -2408,7 +1660,7 @@ function openRuleCopyModal(text, isCustom) {
     dlModalFile.textContent = 'ルール全文をコピーしています…';
     dlModalStep.textContent = '';
     const copied = await copyRawText(text);
-    if (dlModalRecopy.onclick !== copyRule) return; // 待機中に閉じたモーダルには結果を表示しない
+    if (dlModalRecopy.onclick !== copyRule) return;
     dlModalRecopy.disabled = false;
     if (copied) {
       dlModalFile.textContent = (isCustom ? '設定入り ' : '') + 'nihongo ルール全文をコピーしました';
@@ -2434,18 +1686,18 @@ function triggerDownloadOrInAppCopy(isCustom, onHero) {
   downloadMarkdown('nihongo-setup.md', buildSetupMarkdown(isCustom));
   if (onHero) {
     const hs = document.getElementById('hero-status');
-    hs.textContent = 'nihongo-setup.md をダウンロードしました。そのまま ChatGPT / Claude / Cursor などのチャット欄にドラッグ＆ドロップ（または「＋」から添付）して送ってください。';
+    hs.textContent = 'nihongo-setup.md を保存しました。そのまま ChatGPT / Claude / Cursor などのチャット欄に添付して送ってください。';
     hs.classList.add('show');
   } else {
     showStatus(isCustom
-      ? '設定入りの nihongo-setup.md をダウンロードしました。AIチャットに添付すると確認カード付きで反映されます。'
-      : 'nihongo-setup.md をダウンロードしました。そのまま ChatGPT / Claude / Cursor などのチャット欄に添付して送ってください。', false);
+      ? '設定入りの nihongo-setup.md を保存しました。AIチャットに添付すると確認付きで反映されます。'
+      : 'nihongo-setup.md を保存しました。そのまま ChatGPT / Claude / Cursor などのチャット欄に添付して送ってください。', false);
   }
   dlModalFile.textContent = isCustom
     ? '設定入り nihongo-setup.md を保存しました'
     : 'nihongo-setup.md を保存しました';
   dlModalStep.textContent = isCustom
-    ? '普段の AI チャットへ添付して送ると、選んだNG表現や同期設定が確認カード付きで反映されます。'
+    ? '普段のAIチャットへ添付して送ると、選んだNG表現や同期設定が確認付きで反映されます。'
     : 'ChatGPT・Claude・Cursor など、普段の入力欄にファイルを添付して送ってください。';
   dlModalRecopy.classList.remove('show');
   openDownloadModal();
@@ -2625,6 +1877,7 @@ document.getElementById('import-profile').addEventListener('change', async (e) =
   drawer.classList.add('open');
   document.getElementById('btn-open-custom').classList.add('open');
   document.getElementById('btn-open-custom').setAttribute('aria-expanded', 'true');
+  document.getElementById('btn-open-custom').textContent = 'カスタマイズを閉じる';
   renderChips();
   refreshPreview();
   showStatus(
@@ -2636,50 +1889,74 @@ document.getElementById('import-profile').addEventListener('change', async (e) =
   e.target.value = '';
 });
 
-// Client-side lightweight 0-token demo checker
-document.getElementById('btn-demo-check').addEventListener('click', () => {
+function runDemoCheck() {
   const orig = document.getElementById('demo-orig').value || '';
   const draft = document.getElementById('demo-draft').value || '';
   const issues = [];
-  const mustWords = ['必ず', '必須', '厳守'];
-  mustWords.forEach(w => {
-    const c1 = (orig.match(new RegExp(w, 'g')) || []).length;
-    const c2 = (draft.match(new RegExp(w, 'g')) || []).length;
-    if (c2 < c1) issues.push('[確度・必須度] 「' + w + '」が減少（' + c1 + '→' + c2 + '）');
-  });
-  const approx = ['頃', '約', '程度'];
-  approx.forEach(w => {
-    const c1 = (orig.match(new RegExp(w, 'g')) || []).length;
-    const c2 = (draft.match(new RegExp(w, 'g')) || []).length;
-    if (c2 > c1 && orig.trim().length > 0) issues.push('[程度・約束] 「' + w + '」が増加（' + c1 + '→' + c2 + '）');
-  });
-  const numsOrig = (orig.normalize('NFKC').match(/\d+(?:\.\d+)?/g) || []).join(',');
-  const numsDraft = (draft.normalize('NFKC').match(/\d+(?:\.\d+)?/g) || []).join(',');
-  if (orig.trim() && numsOrig !== numsDraft) {
-    issues.push('[数値・日時] 数字の並びが変化（原文: ' + (numsOrig || 'なし') + ' / 編集後: ' + (numsDraft || 'なし') + '）');
+  const hasOrig = orig.trim().length > 0;
+
+  if (hasOrig) {
+    ['必ず', '必須', '厳守'].forEach(w => {
+      const c1 = (orig.match(new RegExp(w, 'g')) || []).length;
+      const c2 = (draft.match(new RegExp(w, 'g')) || []).length;
+      if (c2 < c1) issues.push('[確度・必須度] 「' + w + '」が減少しています（' + c1 + '→' + c2 + '）');
+    });
+    ['頃', '約', '程度'].forEach(w => {
+      const c1 = (orig.match(new RegExp(w, 'g')) || []).length;
+      const c2 = (draft.match(new RegExp(w, 'g')) || []).length;
+      if (c2 > c1) issues.push('[程度・約束] 「' + w + '」が増えています（' + c1 + '→' + c2 + '）');
+    });
+    const numsOrig = (orig.normalize('NFKC').match(/\d+(?:\.\d+)?/g) || []).join(',');
+    const numsDraft = (draft.normalize('NFKC').match(/\d+(?:\.\d+)?/g) || []).join(',');
+    if (numsOrig !== numsDraft) {
+      issues.push('[数値・日時] 数字の並びが変わっています（原文: ' + (numsOrig || 'なし') + ' / 編集後: ' + (numsDraft || 'なし') + '）');
+    }
   }
+
   const activeNgs = [...DEFAULT_NGS, ...state.customNg].filter(x => state.selectedNg.has(x));
   activeNgs.forEach(w => {
-    const c1 = (orig.match(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
-    const c2 = (draft.match(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
-    if (c2 > c1) issues.push('[個人ルール] 避ける表現を検出: 「' + w + '」');
+    const re = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+    const c1 = hasOrig ? (orig.match(re) || []).length : 0;
+    const c2 = (draft.match(re) || []).length;
+    if (c2 > c1) issues.push('[個人ルール] 避ける表現を検出しました：「' + w + '」');
+  });
+
+  ['正本', '確かめ', '見張り', '出どころ'].forEach(w => {
+    const c1 = hasOrig ? (orig.match(new RegExp(w, 'g')) || []).length : 0;
+    const c2 = (draft.match(new RegExp(w, 'g')) || []).length;
+    if (c2 > c1) issues.push('[AI特有の言い換え] 定着した用語へ戻す候補です：「' + w + '」');
+  });
+
+  ['正面から扱', '深掘り', '言語化', '多角的に', 'に他ならない'].forEach(w => {
+    if (draft.includes(w) && (!hasOrig || !orig.includes(w))) {
+      issues.push('[抽象・空句] 具体的な動作へ置き換える候補です：「' + w + '」');
+    }
+  });
+
+  if (/[——――]{1,}/.test(draft) && (!hasOrig || !/[——――]{1,}/.test(orig))) {
+    issues.push('[ダッシュ] 日本語散文内のダッシュ（——）を検出しました。読点や文分割を検討してください。');
+  }
+
+  ['次世代の', '再定義', 'シームレス', '圧倒的な', '続行してもよろしいですか'].forEach(w => {
+    if (draft.includes(w) && (!hasOrig || !orig.includes(w))) {
+      issues.push('[UI・広告のAI調] 具体的な機能や行動に言い換える候補です：「' + w + '」');
+    }
   });
 
   const out = document.getElementById('demo-out');
   out.style.display = 'block';
   out.textContent = '';
+  const head = document.createElement('div');
+  head.className = 'demo-out-head';
   if (issues.length === 0) {
     out.className = 'demo-out';
-    out.textContent = '見直す候補はありません（ブラウザ内 0トークン検査）。';
+    head.textContent = '見直す候補はありません（ブラウザ内 0トークン検査）';
+    out.appendChild(head);
   } else {
     out.className = 'demo-out flag';
-    const head = document.createElement('div');
-    head.style.fontWeight = '800';
     head.textContent = '見直す候補が ' + issues.length + ' 件あります（ブラウザ内 0トークン検査）';
     out.appendChild(head);
     const ul = document.createElement('ul');
-    ul.style.marginTop = '6px';
-    ul.style.paddingLeft = '18px';
     issues.forEach(item => {
       const li = document.createElement('li');
       li.textContent = item;
@@ -2687,41 +1964,24 @@ document.getElementById('btn-demo-check').addEventListener('click', () => {
     });
     out.appendChild(ul);
   }
+}
+
+document.getElementById('btn-demo-check').addEventListener('click', runDemoCheck);
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = DEMO_PRESETS[btn.dataset.preset];
+    if (!p) return;
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', b === btn));
+    document.getElementById('demo-orig').value = p.orig;
+    document.getElementById('demo-draft').value = p.draft;
+    runDemoCheck();
+  });
 });
-
-// Sculptural Hero Dot Interaction (magnetic hover + tactile click pop)
-const heroEl = document.getElementById('hero');
-const heroDot = document.getElementById('hero-dot');
-if (heroEl && heroDot && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  heroEl.addEventListener('pointermove', (e) => {
-    const r = heroDot.getBoundingClientRect();
-    const dx = Math.max(-7, Math.min(7, (e.clientX - (r.left + r.width / 2)) * 0.025));
-    const dy = Math.max(-7, Math.min(7, (e.clientY - (r.top + r.height / 2)) * 0.025));
-    heroDot.style.setProperty('--mx', dx.toFixed(2) + 'px');
-    heroDot.style.setProperty('--my', dy.toFixed(2) + 'px');
-  });
-  heroEl.addEventListener('pointerleave', () => {
-    heroDot.style.setProperty('--mx', '0px');
-    heroDot.style.setProperty('--my', '0px');
-  });
-  heroDot.addEventListener('click', () => {
-    heroDot.classList.remove('pop');
-    void heroDot.offsetWidth;
-    heroDot.classList.add('pop');
-  });
-}
-
-// Articles horizontal rail prev/next buttons
-const railEl = document.getElementById('articles-rail');
-const railPrev = document.getElementById('rail-prev');
-const railNext = document.getElementById('rail-next');
-if (railEl && railPrev && railNext) {
-  railPrev.addEventListener('click', () => railEl.scrollBy({ left: -305, behavior: 'smooth' }));
-  railNext.addEventListener('click', () => railEl.scrollBy({ left: 305, behavior: 'smooth' }));
-}
 
 renderChips();
 refreshPreview();
+runDemoCheck();
 </script>
 </body>
 </html>
