@@ -86,7 +86,14 @@ _DOC_EXT = (".md", ".txt", ".tex")  # 保存の前に検査する文書の種類
 _POST_RE = re.compile(r"(?:post|send|reply|create|update|add)\w*(?:message|comment|reply|draft|page|doc)", re.I)
 _UNSURE_RE = re.compile(r"未確認|未検証|(?:確認|検証|テスト)(?:は|が)?(?:でき|し)て(?:い)?(?:ません|ない)|まだ(?:確認|試し|検証)|試して(?:い)?(?:ません|ない)")
 
-_NUMBER_RE = re.compile(r"[0-9]+月[0-9]+日|[0-9]+時[0-9]+分|[0-9]+(?:[.,:/][0-9]+)*(?:か月|時間|日間|週間|[%件時分秒日月年人名円個枚回章字倍円])?")
+# 数字に付く単位。「人」と「名」のように、書き方だけが違う物は同じ単位として比べる
+_UNIT = (r"(?:[ \t]*(?:[かヶカヵケ箇]月|時間|日間|週間|年間|分間|秒間|文字|パーセント|°C|(?:[KMGTPEZY]i?B|ms|px|mg|kg|km|cm|mm|ml|mL|[gmLt])(?![A-Za-z])"
+         r"|[%件時分秒日週月年人名円万億個枚回章字倍行歳才台本杯冊部点割階番位度℃]))")
+_NUMBER_RE = re.compile(rf"[0-9]+月[0-9]+日|[0-9]+時[0-9]+分|[0-9]+(?:[.,:/][0-9]+)*{_UNIT}?")
+# 一覧に無い単位（15箱 の「箱」など）が付いた数字も、裸の数字とは区別する
+_VALUE_RE = re.compile(rf"([0-9]+(?:[.,][0-9]+)*)({_UNIT}|[一-龥々ァ-ヴA-Za-z])?")
+_SAME_UNIT = {"名": "人", "文字": "字", "才": "歳", "パーセント": "%", "°C": "℃", "日間": "日", "週間": "週", "年間": "年", "分間": "分", "秒間": "秒",
+              **{x + "月": "か月" for x in "ヶカヵケ箇"}}
 
 
 def is_report(text: str) -> bool:
@@ -270,6 +277,24 @@ def label_hits(text: str) -> list[dict]:
     return hits
 
 
+def _values(text: str) -> list[tuple[str, str]]:
+    """数字と単位の組。単位が無ければ空。"""
+    return [(n, _SAME_UNIT.get(u.strip(), u.strip())) for n, u in _VALUE_RE.findall(text)]
+
+
+def _lost_numbers(a: str, b: str) -> list[str]:
+    """a にあって b に無い数字。単位付きの数字は単位も合う物だけを同じとみなし、15時 が 15件 に隠れないようにする。
+    10時〜15時 → 10〜15時 のように単位を省いた時は、裸の数字が元の文より増えているので、残っているとみなす。"""
+    va, vb = Counter(_values(a)), Counter(_values(b))
+    digits = set(re.findall(r"[0-9]+", b))
+
+    def kept(n: str, u: str) -> bool:
+        if not u:
+            return set(re.findall(r"[0-9]+", n)) <= digits
+        return (n, u) in vb or vb[n, ""] > va[n, ""]
+    return [x for x in dict.fromkeys(_NUMBER_RE.findall(a)) if not all(kept(n, u) for n, u in _values(x))]
+
+
 def lost_facts(orig: str, draft: str, ignore: tuple[str, ...] = ()) -> list[str]:
     """元の文にあり、書き直した文に無い数字・曜日・URL・コード・未確認の断り。同じ数字は1つ残っていればよい。"""
     a, b = check_meaning.norm(orig), check_meaning.norm(draft)
@@ -279,8 +304,7 @@ def lost_facts(orig: str, draft: str, ignore: tuple[str, ...] = ()) -> list[str]
     for pattern in (check_meaning.URL, check_meaning.CODE):
         lost += [x for x in dict.fromkeys(pattern.findall(a)) if x not in b]
         a, b = pattern.sub("　", a), pattern.sub("　", b)
-    digits = set(re.findall(r"[0-9]+", b))
-    lost += [x for x in dict.fromkeys(_NUMBER_RE.findall(a)) if not set(re.findall(r"[0-9]+", x)) <= digits]
+    lost += _lost_numbers(a, b)
     days = {re.sub(r"[()曜日]", "", x) or "日" for x in check_meaning.WEEK.findall(b)}
     lost += [x for x in dict.fromkeys(check_meaning.WEEK.findall(a)) if (re.sub(r"[()曜日]", "", x) or "日") not in days]
     if _UNSURE_RE.search(a) and not _UNSURE_RE.search(b):
