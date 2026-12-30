@@ -125,15 +125,15 @@ Lite を毎回効かせる場合は `ALWAYS.md` の内容をユーザー共通�
 
 ## 評価
 
-v3.2 以降は AI 採点をやめ、決定論的な検査器と公開文書学習の 4-gram 言語モデル（交差エントロピー）で比較しています。v3.3.0 では未見ホールドアウト 8問を Gemini・Claude Opus・Claude Sonnet で同時生成し、`v3.2.1` および `yomiyasu 3.6.1` と比較しました（詳細は [evaluations/v3.3.md](evaluations/v3.3.md)、v3.2 の測定は [evaluations/v3.2.md](evaluations/v3.2.md)）。
+v3.2 以降は AI 採点をやめ、決定論的な検査器（自前の `nihongo lint`、外部の公開日本語リンタ `yomiyasu_lint`、事実照合）と公開文書学習の 4-gram 言語モデル（交差エントロピー）で前バージョンからの変化を測っています。v3.3.0 では未見ホールドアウト 8問を Gemini・Claude Opus・Claude Sonnet で同時生成し、`v3.2.1` と比較しました（詳細は [evaluations/v3.3.md](evaluations/v3.3.md)、v3.2 の測定は [evaluations/v3.2.md](evaluations/v3.2.md)）。
 
-| モデル（未見8問） | 指標 | `v3.2.1` | `yomiyasu 3.6.1` | **`v3.3.0`** |
-|---|---|---:|---:|---:|
-| **Claude Opus** | `nihongo lint`（fix/全） / `yomiyasu_lint` / 事実欠落 | 0/17 / 14 / 2 | 4/16 / 19 / 2 | **0/14 / 8 / 0*** |
-| **Claude Sonnet** | `nihongo lint`（fix/全） / `yomiyasu_lint` / 事実欠落 | 0/16 / 16 / 0 | 5/16 / 8 / 2 | **0/8 / 3 / 0** |
-| **Gemini** | `nihongo lint`（fix/全） / `yomiyasu_lint` / 事実欠落 | 0/14 / 3 / 1 | 2/14 / 4 / 2 | **0/11 / 1 / 0** |
+| モデル（未見8問） | 指標 | `v3.2.1` | **`v3.3.0`** |
+|---|---|---:|---:|
+| **Claude Opus** | `nihongo lint`（fix/全） / 外部日本語リンタ / 事実欠落 | 0/17 / 14 / 2 | **0/14 / 8 / 0*** |
+| **Claude Sonnet** | `nihongo lint`（fix/全） / 外部日本語リンタ / 事実欠落 | 0/16 / 16 / 0 | **0/8 / 3 / 0** |
+| **Gemini** | `nihongo lint`（fix/全） / 外部日本語リンタ / 事実欠落 | 0/14 / 3 / 1 | **0/11 / 1 / 0** |
 
-※Opus `v3.3.0` の事実照合は `SD = 0.011` 表記の正規表現誤検出 1件のみで実質欠落 0件。Claude プール（16文書）の `yomiyasu_lint 3.6.1` は対 `v3.2.1` `-1.188*`、対 `yomiyasu 3.6.1` `-1.000*`（95% paired bootstrap CI で有意）。
+※Opus `v3.3.0` の事実照合は `SD = 0.011` 表記の正規表現誤検出 1件のみで実質欠落 0件。外部日本語リンタには公開ツール `yomiyasu_lint 3.6.1` を測定器として使用し、Claude プール（16文書）で対 `v3.2.1` `-1.188*`（95% paired bootstrap CI で有意）の減少を確認しています。
 
 ## 変更履歴・注意事項・制作について
 
