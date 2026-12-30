@@ -113,6 +113,7 @@ class LintTest(unittest.TestCase):
         self.assertIn("同じ形", says("- 予約の確認\n- 名簿の更新\n- 会場に電話をして席を確保します\n- 資料の印刷", "look"))
         self.assertIn("4つ続く", says("窓を閉めてください。鍵をかけてください。灯りを消してください。荷物を持ってください。", "look"))
         self.assertIn("1文が", says("あ" * 120 + "。", "look"))
+        self.assertIn("項目：説明文", says("- 棚：柱が1本曲がり、通路を封鎖しています。\n- 荷物：12箱が落下し、うち3箱は中身が壊れていました。\n- 原因：前が見えにくかったと報告が上がっています。", "look"))
 
     def test_lost_facts(self):
         orig = "12月9日（水）に3件を移しました。`a.md` は未確認です。詳しくは https://example.com/x です。"

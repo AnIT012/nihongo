@@ -2,7 +2,7 @@
 name: "nihongo"
 description: "日本語での会話・相談への返答、文章の新規作成・構成・翻訳・推敲、メール、LINE、Slack、お知らせ、企画書、スライド、議事録、ES、UI文言、README、技術文書などを扱うときに使う。相手・目的・媒体に合う自然な日本語と、内容に適した構成が必要なタスクで使用する。自分の文を貼って「私の書き方を覚えて」と頼まれた時にも使う。"
 metadata:
-  version: "3.2.1"
+  version: "3.3.0"
 ---
 
 # nihongo — AI編集のための日本語ガード
@@ -53,9 +53,12 @@ metadata:
 - 取引先・企業・就活・役所、先生への改まったメール → `references/business-email.md`
 - お知らせ・案内・お詫び・行政の文・規約 → `references/notices.md`
 - UI・アプリ・Webの文言 → `references/ui-copy.md`
-- スライド・企画書・報告書・議事録・手順書・表 → `references/slides-and-documents.md`
+- スライド・企画書・議事録・手順書・表 → `references/slides-and-documents.md`
+- 障害報告・事故報告・調査報告 → `references/incident-report.md`
 - 頼まれた作業の結果の報告（チャットでも読む） → `references/work-report.md`
-- README・技術文書・開発者向け説明・コミットやPR → `references/technical-writing.md`
+- 論文・研究レポート・学会予稿 → `references/academic-paper.md`
+- 技術記事・技術ブログ（Zenn・Qiita・テックブログ） → `references/tech-article.md`
+- README・設計書・仕様書・技術文書・コミットやPR → `references/technical-writing.md`
 - ES・志望動機・自己PR → `references/entry-sheet.md`
 - エッセイ・感想・ブログの導入・紹介文 → `references/essays-and-promotion.md`
 - マーケ・広告文・LP・SNS告知・プレスリリース → `references/marketing-copy.md`

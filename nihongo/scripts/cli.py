@@ -19,7 +19,7 @@ import subprocess
 import sys
 import unicodedata
 
-__version__ = "3.2.1"
+__version__ = "3.3.0"
 
 if __package__:
     from . import inbox as inbox_mod
