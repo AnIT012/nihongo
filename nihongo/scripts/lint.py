@@ -88,7 +88,7 @@ _UNSURE_RE = re.compile(r"未確認|未検証|(?:確認|検証|テスト)(?:は|
 
 # 数字に付く単位。「人」と「名」のように、書き方だけが違う物は同じ単位として比べる
 _UNIT = (r"(?:[ \t]*(?:[かヶカヵケ箇]月|時間|日間|週間|年間|分間|秒間|文字|パーセント|°C|(?:[KMGTPEZY]i?B|ms|px|mg|kg|km|cm|mm|ml|mL|[gmLt])(?![A-Za-z])"
-         r"|[%件時分秒日週月年人名円万億個枚回章字倍行歳才台本杯冊部点割階番位度℃]))")
+         r"|[%件時分秒日週月年人名円万億個枚回章字倍行歳才台本杯冊部点割階番位度℃])" + check_meaning.HALF + ")")
 _NUMBER_RE = re.compile(rf"[0-9]+月[0-9]+日|[0-9]+時[0-9]+分|[0-9]+(?:[.,:/][0-9]+)*{_UNIT}?")
 # 一覧に無い単位（15箱 の「箱」など）が付いた数字も、裸の数字とは区別する
 _VALUE_RE = re.compile(rf"([0-9]+(?:[.,][0-9]+)*)({_UNIT}|[一-龥々ァ-ヴA-Za-z])?")
@@ -278,8 +278,12 @@ def label_hits(text: str) -> list[dict]:
 
 
 def _values(text: str) -> list[tuple[str, str]]:
-    """数字と単位の組。単位が無ければ空。"""
-    return [(n, _SAME_UNIT.get(u.strip(), u.strip())) for n, u in _VALUE_RE.findall(text)]
+    """数字と単位の組。単位が無ければ空。「3時間半」の「半」は単位に付けて、3時間 と区別する。"""
+    out = []
+    for n, u in _VALUE_RE.findall(text):
+        base = u.strip().removesuffix("半")
+        out.append((n, _SAME_UNIT.get(base, base) + ("半" if u.endswith("半") else "")))
+    return out
 
 
 def _lost_numbers(a: str, b: str) -> list[str]:
